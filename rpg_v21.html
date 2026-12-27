@@ -1,0 +1,2147 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>望海鎮・防災風險素養 RPG (v21 生動互動版)</title>
+  <style>
+    :root {
+      --bg: #070d16;
+      --panel: rgba(13, 24, 38, 0.94);
+      --panel-2: rgba(21, 36, 55, 0.97);
+      --border: #2a4968;
+      --text: #edf4fc;
+      --muted: #9cb4cc;
+      --accent: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #f43f5e;
+      --ok: #22c55e;
+      --gold: #fbbf24;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; width: 100vw; height: 100vh; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    }
+
+    .shell {
+      width: 100%; height: 100%;
+      display: grid; grid-template-rows: 52px 1fr 34px;
+      gap: 8px; padding: 8px 12px;
+    }
+
+    header, footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 0 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.94rem; }
+    .pill {
+      font-family: var(--mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid rgba(56,189,248,0.45); background: rgba(56,189,248,0.14); color: #bae6fd;
+    }
+    .pill.ok { border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.16); color: #bbf7d0; }
+    .hud { display: flex; gap: 6px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.73rem; align-items: center; }
+    .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 3px 8px; }
+
+    .layout {
+      min-height: 0;
+      display: grid; grid-template-columns: 1.48fr 0.92fr; gap: 10px;
+    }
+    .left-col, .right-col { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+
+    .world-wrap {
+      position: relative; flex: 1; min-height: 0;
+      border-radius: 14px; overflow: hidden; border: 1px solid var(--border);
+      background: #07111d;
+    }
+    .world-canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+    .world-hud {
+      position: absolute; top: 8px; left: 10px; right: 10px; z-index: 5;
+      display: flex; justify-content: space-between; gap: 6px; flex-wrap: nowrap; pointer-events: none;
+    }
+    .world-hud .badge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 49%; }
+    .badge {
+      background: rgba(7,13,22,0.88); border: 1px solid rgba(255,255,255,0.22);
+      backdrop-filter: blur(6px); border-radius: 9px; padding: 4px 10px; font-size: 0.77rem;
+    }
+
+    .disaster-bar {
+      position: absolute; left: 10px; top: 44px; z-index: 7;
+      display: flex; gap: 5px; flex-wrap: wrap; align-items: center;
+    }
+    .dis-btn {
+      background: rgba(15,23,42,0.92); color: #cbd5e1; border: 1px solid var(--border);
+      border-radius: 7px; padding: 3px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .dis-btn.active { background: rgba(251,191,36,0.24); border-color: var(--gold); color: #fef08a; }
+    .map-tabs {
+      position: absolute; left: 10px; top: 76px; z-index: 6;
+      display: flex; gap: 5px; flex-wrap: wrap;
+    }
+    .narration-bar {
+      position: absolute; left: 10px; right: 10px; top: 112px; z-index: 6;
+      display: flex; align-items: center; gap: 10px;
+      background: linear-gradient(90deg, rgba(8,18,32,0.94), rgba(17,36,58,0.92));
+      border: 1px solid rgba(56,189,248,0.55); border-left: 4px solid var(--gold);
+      border-radius: 10px; padding: 7px 12px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .narration-bar.flash { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(251,191,36,0.28), 0 12px 28px rgba(0,0,0,0.5); }
+    .narration-tag {
+      flex: none; font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
+      color: #fef08a; background: rgba(251,191,36,0.18); border: 1px solid rgba(251,191,36,0.45);
+      border-radius: 999px; padding: 2px 8px;
+    }
+    .narration-text {
+      flex: 1; font-size: 0.82rem; line-height: 1.45; color: #f1f5f9;
+    }
+    .narration-btn {
+      flex: none; background: rgba(255,255,255,0.08); color: #bae6fd;
+      border: 1px solid rgba(56,189,248,0.4); border-radius: 7px;
+      padding: 3px 8px; font-size: 0.72rem; cursor: pointer;
+    }
+    .narration-btn:hover { background: rgba(56,189,248,0.22); }
+    .map-tab {
+      background: rgba(8,16,28,0.92); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 9px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+    }
+    .map-tab.active { border-color: var(--accent); background: rgba(56,189,248,0.26); color: #e0f2fe; }
+    .map-tab.cleared { border-color: rgba(34,197,94,0.7); }
+    .map-tab.locked { opacity: 0.55; cursor: not-allowed; }
+
+    .dpad {
+      position: absolute; left: 12px; bottom: 12px; z-index: 6;
+      display: grid; grid-template-columns: repeat(3, 34px); gap: 4px;
+      background: rgba(7,13,22,0.84); padding: 6px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .dpad button {
+      height: 30px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-weight: 700; cursor: pointer;
+    }
+    .dpad button:active { border-color: var(--accent); background: rgba(56,189,248,0.28); }
+
+    .action-bar {
+      position: absolute; right: 12px; bottom: 12px; z-index: 6;
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    }
+
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; gap: 7px; min-height: 0;
+    }
+    .radar-canvas {
+      width: 100%; height: 220px; border-radius: 10px;
+      border: 1px solid var(--border); background: #061220; display: block;
+    }
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+      font-family: var(--mono); font-size: 0.72rem;
+    }
+    .m-card { background: #0a1523; border: 1px solid var(--border); border-radius: 7px; padding: 5px 7px; }
+    .m-card strong { display: block; font-size: 0.86rem; color: var(--accent); }
+
+    .flags { display: flex; flex-wrap: wrap; gap: 4px; font-family: var(--mono); font-size: 0.7rem; }
+    .flag { padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: #0b1624; }
+    .flag.on { border-color: var(--ok); color: #bbf7d0; background: rgba(34,197,94,0.16); }
+    .flag.bad { border-color: var(--danger); color: #fecdd3; background: rgba(244,63,94,0.16); }
+
+    .log-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 5px; }
+    .log-item { border-left: 3px solid var(--accent); background: #0a1422; border-radius: 0 7px 7px 0; padding: 5px 8px; font-size: 0.76rem; line-height: 1.4; }
+    .log-item.bad { border-left-color: var(--danger); }
+    .log-item.ok { border-left-color: var(--ok); }
+    .log-item.clue { border-left-color: var(--gold); }
+
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 5px 10px; font-size: 0.77rem; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-gold { background: rgba(251,191,36,0.2); border-color: rgba(251,191,36,0.7); color: #fef08a; }
+    .btn-ok { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.6); color: #bbf7d0; }
+
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(2,7,14,0.74); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 40;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: min(820px, 96vw); max-height: 88vh; overflow: auto;
+      background: #0d1927; border: 1px solid var(--accent); border-radius: 14px; padding: 24px 28px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65); line-height: 1.65;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+    .speaker-line { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .speaker { font-weight: 700; color: var(--accent); font-size: 1.02rem; }
+    .tag { font-family: var(--mono); font-size: 0.72rem; color: #fde68a; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35); border-radius: 999px; padding: 2px 8px; }
+    .calc-banner { font-size: 0.83rem; color: #fde68a; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); border-radius: 8px; padding: 11px 14px; margin: 14px 0; line-height: 1.55; }
+    .modal-choices { display: grid; gap: 12px; margin-top: 16px; }
+    .m-choice {
+      text-align: left; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 13px 16px; color: var(--text); cursor: pointer; line-height: 1.5;
+    }
+    .m-choice:hover { border-color: var(--accent); }
+    .m-choice strong { display: block; font-size: 0.93rem; margin-bottom: 5px; }
+    .m-choice span { display: block; font-size: 0.82rem; color: var(--muted); }
+
+    .ending-hero {
+      background: linear-gradient(135deg, rgba(56,189,248,0.16), rgba(34,197,94,0.12));
+      border: 1px solid rgba(56,189,248,0.45); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px;
+    }
+    .ending-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .e-box { background: #091320; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .e-box span { display: block; font-size: 0.75rem; color: var(--muted); }
+    .e-box strong { font-size: 1.05rem; color: #fef08a; }
+    .story-list { display: grid; gap: 7px; margin-top: 10px; }
+    .story-row { background: #091320; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 8px 11px; font-size: 0.83rem; }
+    .mc-box { background: #091423; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 12px 0; display: grid; gap: 10px; }
+    .mc-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 0.82rem; }
+    .mc-input { flex: 1; min-width: 220px; background: #060f1a; color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 0.82rem; }
+    .mc-hint { font-size: 0.78rem; color: #fde68a; }
+
+    .demo-banner {
+      position: fixed; right: 20px; bottom: 52px; z-index: 45;
+      min-width: 280px; max-width: 420px;
+      background: linear-gradient(135deg, rgba(15,23,42,0.96), rgba(30,41,59,0.96));
+      border: 1px solid var(--gold); border-radius: 12px; padding: 12px 14px;
+      box-shadow: 0 18px 42px rgba(0,0,0,0.6);
+      transform: translateY(18px); opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .demo-banner.show { opacity: 1; transform: translateY(0); }
+    .demo-banner strong { display: block; color: #fef08a; font-size: 0.88rem; margin-bottom: 3px; }
+    .demo-banner span { font-size: 0.78rem; color: #e2e8f0; line-height: 1.45; }
+    .world-wrap.shake { animation: screenShake 0.34s ease; }
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 3px); }
+      40% { transform: translate(5px, -3px); }
+      60% { transform: translate(-4px, -2px); }
+      80% { transform: translate(4px, 2px); }
+    }
+
+    .mc-checks { display: flex; gap: 12px 20px; flex-wrap: wrap; font-size: 0.8rem; color: #cbd5e1; padding-top: 4px; }
+    .mc-checks label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    .mrt-banner {
+      font-size: 0.8rem; color: #bae6fd;
+      background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35);
+      border-radius: 8px; padding: 11px 14px; margin: 14px 0; line-height: 1.6;
+    }
+
+    .mini-meter { width: 54px; height: 6px; border-radius: 999px; background: rgba(148,163,184,0.22); overflow: hidden; display: inline-block; vertical-align: middle; }
+    .mini-meter > i { display: block; height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    .mini-meter.trust > i { background: linear-gradient(90deg, #22c55e, #38bdf8); }
+    .mini-meter.budget > i { background: linear-gradient(90deg, #f59e0b, #fde047); }
+    .phase-select {
+      background: rgba(15,23,42,0.94); color: #e0f2fe; border: 1px solid var(--border);
+      border-radius: 7px; padding: 3px 7px; font-size: 0.72rem; font-family: var(--mono); cursor: pointer;
+    }
+    .float-layer { position: absolute; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
+    .float-pop {
+      position: absolute; font-family: var(--mono); font-weight: 800; font-size: 0.92rem;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.85);
+      animation: popRise 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes popRise {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); }
+      18% { opacity: 1; transform: translate(-50%, -6px) scale(1.06); }
+      100% { opacity: 0; transform: translate(-50%, -54px) scale(0.96); }
+    }
+
+    .math-lab {
+      background: rgba(7, 17, 30, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin: 16px 0;
+      display: grid;
+      gap: 14px;
+    }
+    .math-lab .mc-row { gap: 12px 16px; line-height: 1.6; }
+    .math-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      font-size: 0.78rem;
+    }
+    .math-cell {
+      background: #0b1829;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px 12px;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .math-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      font-family: var(--mono);
+    }
+    .math-matrix th, .math-matrix td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: center;
+    }
+    .math-matrix th { background: #10233a; color: #bae6fd; }
+    .math-matrix tr.best-row td { background: rgba(34, 197, 94, 0.14); color: #bbf7d0; }
+    .calc-input {
+      width: 82px;
+      background: #060f1a;
+      color: #fef08a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+    .life-transfer-box {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      font-size: 0.84rem;
+    }
+
+    .intro-gate {
+      position: fixed; inset: 0; z-index: 60;
+      background: radial-gradient(circle at 30% 20%, rgba(14, 116, 144, 0.35), rgba(4, 9, 18, 0.96));
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .intro-gate.hidden { display: none; }
+    .intro-card {
+      width: min(820px, 100%); max-height: 90vh; overflow: auto;
+      background: #0d1a2b; border: 1px solid rgba(56, 189, 248, 0.65);
+      border-radius: 16px; padding: 22px 26px; box-shadow: 0 28px 80px rgba(0,0,0,0.75);
+    }
+    .intro-steps {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0;
+    }
+    .intro-step {
+      background: #081220; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      font-size: 0.82rem; line-height: 1.5;
+    }
+    .intro-step strong { display: block; color: #7dd3fc; margin-bottom: 4px; font-size: 0.9rem; }
+    .intro-confirm {
+      margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+      background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.45);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 0.84rem;
+    }
+    .handbook-fab {
+      position: fixed; right: 18px; top: 74px; z-index: 48;
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #f8fafc; border: 1px solid #7dd3fc; border-radius: 999px;
+      padding: 8px 14px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      box-shadow: 0 10px 26px rgba(2, 132, 199, 0.45);
+    }
+    .handbook-drawer {
+      position: fixed; top: 64px; right: 16px; bottom: 48px; width: min(390px, 92vw);
+      z-index: 52; background: #0b1726; border: 1px solid var(--accent);
+      border-radius: 14px; padding: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+      display: none; flex-direction: column; gap: 10px; overflow: auto;
+    }
+    .handbook-drawer.open { display: flex; }
+    .hb-card {
+      background: #07111d; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 0.8rem; line-height: 1.55;
+    }
+    .hb-card strong { color: #fef08a; display: block; margin-bottom: 4px; }
+    .hb-formula {
+      font-family: var(--mono); background: #0f243a; color: #bae6fd;
+      padding: 5px 8px; border-radius: 6px; margin: 5px 0; font-size: 0.76rem;
+    }
+    .plain-summary {
+      background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 10px; padding: 12px 15px; margin: 14px 0; font-size: 0.84rem; color: #dcfce7; line-height: 1.6;
+    }
+    details.math-details {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px;
+      background: rgba(7, 17, 30, 0.75); margin: 14px 0;
+    }
+    details.math-details > summary {
+      cursor: pointer; font-weight: 700; color: #7dd3fc; font-size: 0.84rem;
+    }
+
+    .diff-help-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; margin: 8px 0; font-size: 0.8rem;
+    }
+    .diff-pills { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .diff-btn {
+      background: #0b1829; color: #cbd5e1; border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px 9px; font-size: 0.75rem; cursor: pointer;
+    }
+    .diff-btn.active { background: rgba(56, 189, 248, 0.25); border-color: var(--accent); color: #e0f2fe; font-weight: 700; }
+    .btn-help {
+      background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.75);
+      color: #fef08a; border-radius: 8px; padding: 5px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+
+    .btn-star-shop {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b1220; border: 1px solid #fef08a; border-radius: 8px;
+      padding: 3px 10px; font-family: var(--mono); font-size: 0.76rem; font-weight: 800;
+      cursor: pointer; box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-star-shop:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.65);
+    }
+    .btn-star-shop-dis {
+      background: linear-gradient(135deg, rgba(245,158,11,0.28), rgba(217,119,6,0.24)) !important;
+      border-color: #fbbf24 !important;
+      color: #fef08a !important;
+    }
+
+    @media (max-width: 1060px) {
+      html, body { overflow: auto; height: auto; }
+      .shell { height: auto; min-height: 100vh; grid-template-rows: auto auto auto; }
+      .layout { grid-template-columns: 1fr; }
+      .world-wrap { min-height: 440px; }
+    }
+    @media (max-width: 720px) {
+      .math-grid { grid-template-columns: 1fr; }
+      .intro-steps { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <span>望海鎮・風暴指揮中心</span>
+        <span class="pill" id="stagePill">颱風・地圖 1/4</span>
+        <span class="pill" id="gatePill">通關門檻：未完成</span>
+        <span class="pill" id="mrtPill">MRT: -</span>
+        <select class="phase-select" id="studyPhaseSelect" title="依計畫書分年切換鷹架策略">
+          <option value="Y1_RULE">Y1 規則式鷹架</option>
+          <option value="Y2_ADAPT">Y2 適應性提示</option>
+          <option value="Y3_MRT" selected>Y3 MRT 隨機化</option>
+        </select>
+      </div>
+      <div class="hud">
+        <div class="stat">機率 <strong id="hProb">35%</strong></div>
+        <div class="stat">誤差 <strong id="hErr">120km</strong></div>
+        <div class="stat">線索 <strong id="hClues">0/6</strong></div>
+        <div class="stat">預算 <strong id="hBudget">100</strong> <span class="mini-meter budget"><i id="mBudgetBar" style="width:100%"></i></span></div>
+        <div class="stat">信任 <strong id="hTrust">80</strong> <span class="mini-meter trust"><i id="mTrustBar" style="width:80%"></i></span></div>
+        <div class="stat">受困 <strong id="hTrapped">0</strong></div>
+        <button class="btn-star-shop" id="btnStarShopHeader" type="button" title="用星星兌換庇護所建材與防災裝備">⭐ <strong id="hStars">0★</strong> <span>商店</span></button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="left-col">
+        <div class="world-wrap">
+          <div class="world-hud">
+            <div class="badge" id="posBadge">高山氣象台 (165, 405)｜WASD / 方向鍵 / 點擊移動</div>
+            <div class="badge" id="gateBadge">先完成本圖角色彈出決策，再走進傳送門前往下一地圖</div>
+          </div>
+
+          <div class="disaster-bar" id="disasterBar">
+            <button class="dis-btn active" data-dis="typhoon" type="button">颱風主線（4 關）</button>
+            <button class="dis-btn btn-star-shop-dis" id="btnShelterModal" type="button">🛒 星星商店・庇護所與傷勢表</button>
+          </div>
+          <div class="map-tabs" id="mapTabs"></div>
+          <div class="narration-bar" id="narrationBar" aria-live="polite">
+            <div class="narration-tag">旁白</div>
+            <div class="narration-text" id="narrationText">歡迎來到望海鎮。你原本是一名普通的鎮民，將在颱風與應變任務中運用數據與機率推理，協助居民降低傷亡並累積星級。</div>
+            <button class="narration-btn" id="btnReplayNarration" type="button" title="重播本段旁白">重播</button>
+          </div>
+          <div class="float-layer" id="floatLayer"></div>
+          <canvas class="world-canvas" id="worldCanvas" width="960" height="560"></canvas>
+
+          <div class="dpad" aria-label="移動方向鍵">
+            <div></div><button data-dir="up" type="button">▲</button><div></div>
+            <button data-dir="left" type="button">◀</button><button id="btnInteract" type="button">E</button><button data-dir="right" type="button">▶</button>
+            <div></div><button data-dir="down" type="button">▼</button><div></div>
+          </div>
+
+          <div class="action-bar">
+            <button class="btn" id="btnOpenTutorial" type="button">先看小夏示範</button>
+            <button class="btn btn-gold" id="btnOpenQuest" type="button">開啟角色問題 [E]</button>
+            <button class="btn" id="btnAskClue" type="button">盤問線索</button>
+            <button class="btn btn-ok" id="btnNextMap" type="button" disabled>進入下一地圖 →</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="right-col">
+        <section class="panel">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:0.83rem;">即時颱風路徑與雷達圖</strong>
+            <span style="font-family:var(--mono); font-size:0.71rem; color:#fde68a;" id="radarTag">動態同步中</span>
+          </div>
+          <canvas class="radar-canvas" id="radarCanvas" width="430" height="220"></canvas>
+          <div class="metrics-grid">
+            <div class="m-card"><span>淹水風險</span><strong id="mFlood">低</strong></div>
+            <div class="m-card"><span>台 17 橋況</span><strong id="mBridge">暢通</strong></div>
+            <div class="m-card"><span>輿論穩度</span><strong id="mMedia">觀察中</strong></div>
+          </div>
+          <div class="flags" id="flagBar"></div>
+        </section>
+
+        <section class="panel" style="flex:1;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <strong style="font-size:0.83rem;">因果日誌與線索</strong>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button class="btn" id="btnExportJson" type="button">匯出 JSON</button>
+              <button class="btn" id="btnExportCsv" type="button">匯出 CSV</button>
+              <button class="btn" id="btnDataDict" type="button">資料字典</button>
+              <button class="btn" id="btnEnding" type="button">結局報告</button>
+              <button class="btn" id="btnSound" type="button">音效：開</button>
+              <button class="btn btn-gold" id="btnDemoTour" type="button">Demo 導覽</button>
+              <button class="btn" id="btnReset" type="button">重開</button>
+            </div>
+          </div>
+          <div class="log-list" id="logList"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <span class="pill" id="progPill">進度：0 / 4 地圖通關</span>
+        <span style="font-size:0.74rem; color:var(--muted);">v21 生動互動版：防重複刷星 × 顯眼星星商店 × NPC 巡邏走動與頭頂對話氣泡</span>
+      </div>
+      <span style="font-size:0.74rem; color:var(--muted);">右側雷達與旗標會隨每次彈出決策即時更新</span>
+    </footer>
+  </div>
+
+  <div class="backdrop" id="backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <strong id="modalTitle">角色決策視窗</strong>
+        <button class="btn" id="btnClose" type="button">關閉 [Esc]</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const FLAGS_DEF = {
+      prep_stock: "預置備援",
+      over_panic: "過度封城",
+      evac_early: "分批撤離",
+      bridge_blocked: "台 17 線封橋",
+      verified_rumor: "核實缺口",
+      coast_guard_alert: "海巡提前戒備"
+    };
+
+    const MAPS = [
+      {
+        id: 1, key: "radar", name: "高山氣象台", timeLabel: "T-72h 初報", prob: 35, err: 120, coneDeg: 44, trackShift: 0,
+        portal: { x: 882, y: 410, label: "下山往台 17 橋" },
+        introNarration: "任務開始：你從普通鎮民起步，先檢視誤差與期望值（M），再向氣象員或海巡隊長提出辯護（C），守住預算、信任與星級。",
+        npcs: [
+          { id: "guide", name: "小夏", role: "領航學姊（示範）", model: "social", isTutorial: true, x: 280, y: 420, coat: "#ec4899", hair: "#3b0764", clue: "T0", clueText: "示範筆記：先看白話判讀，再填至少 8 字理由並勾選依據即可通關。" },
+          { id: "lin", name: "林哲安", role: "氣象員", model: "meteorologist", x: 425, y: 382, coat: "#0284c7", hair: "#1e293b", clue: "C1", clueText: "誤差扇形底稿：T-72h 120km 內有 3 種北偏劇本。" },
+          { id: "wei", name: "魏明輝", role: "海巡隊長", model: "coastguard", x: 655, y: 432, coat: "#e11d48", hair: "#0f172a", clue: "C2", clueText: "港灣潮位表：外海長浪提早 2 小時進港。" }
+        ],
+        calc: "算題門檻：登陸 35%（誤差 120km）。備援預置成本 15 vs. 全鎮封城 45。",
+        dialogue: "「山頂雷達正掃描外海低壓。120km 誤差扇形還未收斂，先算期望代價再決定備援或封城。」",
+        choices: [
+          { id: "M1_PREP", title: "預置備援＋海巡戒備（預算 -15、信任 +5）", sub: "守住物資與港灣警戒，解鎖跨海大橋", dB: -15, dT: 5, dTr: 0, mis: null, set: { prep_stock: true, over_panic: false, coast_guard_alert: true }, note: "備援就位，解鎖台 17 橋。", consequence: "你的選擇讓物資與海巡提前到位，預算小幅下降但信任上升，跨海橋順利解鎖。" },
+          { id: "M1_PANIC", title: "立刻全鎮強制撤離（預算 -45、信任 -15）", sub: "成本過高且引發民怨，里長後續較難配合", dB: -45, dT: -15, dTr: 0, mis: "基準率忽視", set: { over_panic: true, prep_stock: false }, note: "封城引發民怨，仍可前往台 17 橋。", consequence: "你的選擇讓全鎮提前封城，雖然壓低初期風險，但花掉大量預算並引發居民反彈。" },
+          { id: "M1_DELAY", title: "按兵不動等 T-24h（預算 0、信任 -5）", sub: "省錢但低窪準備時間縮短", dB: 0, dT: -5, dTr: 0, mis: "尾端風險盲區", set: { prep_stock: false, over_panic: false }, note: "觀望未留調度單。", consequence: "你的選擇暫時保留預算，但低窪地區少了前置準備，後續面對漲潮會更吃力。" }
+        ]
+      },
+      {
+        id: 2, key: "bridge", name: "台 17 跨海橋", timeLabel: "T-36h 偏移", prob: 68, err: 75, coneDeg: 30, trackShift: -18,
+        portal: { x: 882, y: 410, label: "進漁港里" },
+        introNarration: "新關卡解鎖：台 17 跨海橋。側風正在增強，你要在封橋前抓準撤離時間窗，避免車輛受困。",
+        npcs: [
+          { id: "zhang", name: "張峻豪", role: "交通調度", model: "traffic", x: 505, y: 405, coat: "#16a34a", hair: "#1f2937", clue: "C3", clueText: "橋墩風速儀：撤離需 18h，延後將觸發封橋。" }
+        ],
+        calc: "算題門檻：撤離需 18h、視窗 36h。延後將觸發台 17 線封橋。",
+        dialogue: "「跨海鋼構橋面側風已破 8 級，貨櫃車正在排隊。再不啟動分批撤離，橋面就會封閉。」",
+        choices: [
+          { id: "M2_EARLY", title: "分批撤離低窪戶並預警台 17 線（預算 -25、信任 +6）", sub: "鋼構橋維持通行，疏散節奏平穩", dB: -25, dT: 6, dTr: 0, mis: null, set: { evac_early: true, bridge_blocked: false }, note: "分批撤離完成，橋樑暢通。", consequence: "你的選擇抓住了撤離時間窗，台 17 線維持暢通，居民得以有序轉移。" },
+          { id: "M2_WAIT", title: "只看平均線、延後撤離（預算 -5、信任 -18、受困 +4）", sub: "側風封橋，4 人次受困待援", dB: -5, dT: -18, dTr: 4, mis: "時間窗誤算", set: { evac_early: false, bridge_blocked: true }, note: "側風封橋！4 人次受困。", consequence: "你的選擇讓撤離慢了一步，強側風迫使台 17 線封橋，造成 4 人次受困與信任下滑。" }
+        ]
+      },
+      {
+        id: 3, key: "harbor", name: "漁港木棧里", timeLabel: "T-18h 分歧", prob: 52, err: 50, coneDeg: 22, trackShift: -10,
+        portal: { x: 882, y: 410, label: "入應變廳" },
+        introNarration: "新關卡解鎖：漁港木棧里。潮位逼近木棧道，和里長與社工溝通，決定是否公開資訊缺口與改走高地。",
+        npcs: [
+          { id: "chen", name: "陳阿滿", role: "漁港里長", model: "chief", x: 365, y: 424, coat: "#d97706", hair: "#64748b", clue: "C4", clueText: "防波堤刻痕：長輩撤離需先安撫假警報情緒。" },
+          { id: "hong", name: "洪雅筑", role: "社工指揮", model: "social", x: 650, y: 394, coat: "#0d9488", hair: "#334155", clue: "C5", clueText: "高地收容所：可容納 420 人，需提前分流。" }
+        ],
+        calc: "算題門檻：機率 52% 仍過半，資訊不完整（M）。",
+        dialogue: "「漁船都已綁纜進港，消波塊旁浪花打上木棧道。公開缺口與高地動線能穩住里民。」",
+        choices: [
+          { id: "M3_VERIFY", title: "公開不確定性＋高地替代動線（預算 -20、信任 +5）", sub: "說明已知與未知，穩住里民信心", dB: -20, dT: 5, dTr: 0, mis: null, set: { verified_rumor: true }, note: "缺口公開，改走高地動線。", consequence: "你的選擇坦白說明已知與未知，里民願意配合高地疏散，碼頭秩序較穩。" },
+          { id: "M3_GAMBLE", title: "前兩次沒登陸，這次不會來（信任 -20、受困 +3）", sub: "低窪警戒鬆懈，碼頭積水擴大", dB: 0, dT: -20, dTr: 3, mis: "賭徒謬誤", set: { verified_rumor: false }, note: "警戒降級後碼頭倒灌。", consequence: "你的選擇低估了再次登陸的可能，警戒鬆懈後碼頭倒灌，新增 3 人次受困。" }
+        ]
+      },
+      {
+        id: 4, key: "hall", name: "戰情玻璃指揮室", timeLabel: "T-12h 結局", prob: 81, err: 30, coneDeg: 16, trackShift: -26,
+        portal: null,
+        introNarration: "關卡 4／4 解鎖：戰情玻璃指揮室。風暴已逼近，與媒體窗口蘇怡婷完成最終簡報，收束整座小鎮的命運。",
+        npcs: [
+          { id: "su", name: "蘇怡婷", role: "媒體窗口", model: "media", x: 540, y: 418, coat: "#7c3aed", hair: "#1e1b4b", clue: "C6", clueText: "最終簡報：公開不確定性可降低次生謠言。" }
+        ],
+        calc: "最終檢核：依旗標組合、線索數與受困人數判定結局。",
+        dialogue: "「落地窗外風雨交加，大螢幕跳出最終風力。請在彈出視窗中收束望海鎮結局。」",
+        choices: [
+          { id: "M4_END", title: "收束故事線並查看結局報告（預算 -15、信任 +4）", sub: "生成學生友善的風暴決策總結", dB: -15, dT: 4, dTr: 0, mis: null, set: {}, note: "完成 4 張情境地圖闖關。", consequence: "你完成了四階段調度與對外說明，最終結局報告已整理好，可檢視整座小鎮的表現。" }
+        ]
+      }
+    ];
+
+    const state = {
+      mapIdx: 0, unlockedMax: 0, cleared: new Set(),
+      player: { x: 165, y: 405, speed: 6.8, facing: 1, walk: 0 },
+      budget: 100, trust: 80, trapped: 0,
+      clues: new Set(),
+      flags: { prep_stock: false, over_panic: false, evac_early: false, bridge_blocked: false, verified_rumor: false, coast_guard_alert: false },
+      history: [], eventLogs: [], sessionId: "S-" + Date.now().toString(36),
+      mapEnterTs: Date.now(), modalOpenTs: null, clueChecks: 0, modelSimRuns: 0, stars: 0,
+      tutorialDone: false, mapStarsEarned: {},
+      disasterKey: "typhoon",
+      disasterCleared: { typhoon: new Set() },
+      disasterStars: { typhoon: 0 },
+      shelter: { sandbag: false, generator: false, comms: false, medical: false },
+      selfSurvivalEst: 75,
+      lastMrtArm: "none",
+      keys: new Set(), pulse: 0, tick: 0, modalMode: null,
+      studyPhase: "Y3_MRT",
+      eventSeq: 0,
+      studentMathChecks: 0,
+      studentMathCorrect: 0,
+      lifeTransferNote: "",
+      particles: Array.from({ length: 48 }, () => ({
+        x: Math.random() * 960,
+        y: Math.random() * 560,
+        vx: -2.2 - Math.random() * 2.4,
+        vy: 4.2 + Math.random() * 4.5,
+        len: 10 + Math.random() * 14
+      }))
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const wCanvas = $("worldCanvas"), wCtx = wCanvas.getContext("2d");
+    const WORLD_W = 960, WORLD_H = 560;
+    function applyCanvasDpr() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const rect = wCanvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        wCanvas.width = Math.round(rect.width * dpr);
+        wCanvas.height = Math.round(rect.height * dpr);
+        wCtx.setTransform(wCanvas.width / WORLD_W, 0, 0, wCanvas.height / WORLD_H, 0, 0);
+      }
+    }
+    window.addEventListener("resize", applyCanvasDpr);
+
+    const rCanvas = $("radarCanvas"), rCtx = rCanvas.getContext("2d");
+    const DISASTER_META = { typhoon: { label: "颱風", maps: MAPS } };
+    function activeMaps() { return DISASTER_META[state.disasterKey].maps; }
+    function curMap() { return activeMaps()[Math.min(state.mapIdx, activeMaps().length - 1)]; }
+    function isMapCleared(mId = curMap().id) {
+      return state.disasterCleared[state.disasterKey].has(mId) || state.cleared.has(mId);
+    }
+
+    const SHELTER_COSTS = { sandbag: 2, generator: 2, comms: 2, medical: 1 };
+    const SHELTER_ITEMS = [
+      { key: "sandbag", name: "防洪沙包組", cost: 2, bonus: "+12%", effect: "降低低窪淹水衝擊，模型客觀生存率 +12%。" },
+      { key: "generator", name: "備援發電機", cost: 2, bonus: "+10%", effect: "避免停電造成指揮中斷，模型客觀生存率 +10%。" },
+      { key: "comms", name: "衛星通訊組", cost: 2, bonus: "+10%", effect: "維持斷網時對外通報，模型客觀生存率 +10%。" },
+      { key: "medical", name: "急救傷勢包", cost: 1, bonus: "+8%", effect: "強化受困與傷患處置，模型客觀生存率 +8%。" }
+    ];
+    const MRT_FEATURE_FLAG = true;
+    const MRT_ARMS = [
+      { key: "rule_baseline", label: "規則式基線", prompt: "請先檢核資料來源與單位是否一致，再比較期望損失。" },
+      { key: "cognitive_checklist", label: "認知檢核鷹架", prompt: "【認知鷹架】先拆解樣本空間與條件機率，確認是否忽略基率或賭徒謬誤。" },
+      { key: "socratic_prompt", label: "蘇格拉底追問", prompt: "【策略鷹架】若風向或餘震機率再上升 15%，你的備援條件與停損點是什麼？" },
+      { key: "sensitivity_reminder", label: "敏感度對照", prompt: "【建模對照】比較「最佳方案期望損失」與你目前所選方案的差距（Expected Loss Gap）。" }
+    ];
+    const STUDY_PHASE_CONFIG = {
+      Y1_RULE: { mrtEnabled: false, fixedArm: "rule_baseline", label: "Y1 規則式" },
+      Y2_ADAPT: { mrtEnabled: false, fixedArm: "cognitive_checklist", label: "Y2 適應性" },
+      Y3_MRT: { mrtEnabled: true, fixedArm: null, label: "Y3 MRT" }
+    };
+
+    function getSpentStars() {
+      return Object.entries(SHELTER_COSTS).reduce((sum, [k, cost]) => sum + (state.shelter[k] ? cost : 0), 0);
+    }
+    function getAvailableStars() { return state.stars - getSpentStars(); }
+    function computeExpectedLossGap(m, chosen) {
+      const p = m.prob / 100;
+      const optLoss = Math.min(...m.choices.map(c => (p * m.err * 0.6) + Math.max(0, -c.dB) * 0.25 + (c.dTr * 12)));
+      const curLoss = (p * m.err * 0.6) + Math.max(0, -chosen.dB) * 0.25 + (chosen.dTr * 12);
+      return Number(Math.max(0, curLoss - optLoss).toFixed(2));
+    }
+
+    function spawnFloatPopup(text, color = "#fef08a", xRatio = 0.55, yRatio = 0.58) {
+      const layer = $("floatLayer");
+      if (!layer) return;
+      const el = document.createElement("div");
+      el.className = "float-pop";
+      el.style.left = (xRatio * 100) + "%";
+      el.style.top = (yRatio * 100) + "%";
+      el.style.color = color;
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1300);
+    }
+
+    const ProbabilityEngine = {
+      posterior(priorPct, likelihoodHitPct, likelihoodFalseAlarmPct) {
+        const prior = Math.max(0.01, Math.min(0.99, priorPct / 100));
+        const pEH = Math.max(0.01, Math.min(0.99, likelihoodHitPct / 100));
+        const pEN = Math.max(0.01, Math.min(0.99, likelihoodFalseAlarmPct / 100));
+        const num = pEH * prior;
+        const den = num + pEN * (1 - prior);
+        return Number(((num / den) * 100).toFixed(1));
+      },
+      buildMatrix(m, postProbPct) {
+        const pHit = postProbPct / 100;
+        const pMiss = 1 - pHit;
+        const rows = m.choices.map((c, idx) => {
+          const lossHit = Number((Math.max(0, -c.dB) * 0.4 + c.dTr * 18 + (c.mis ? 16 : 0)).toFixed(1));
+          const lossMiss = Number((Math.max(0, -c.dB) * 0.65 + (c.dB === 0 && !c.mis ? 4 : 0) + (c.set.over_panic ? 22 : 0)).toFixed(1));
+          const expLoss = Number((pHit * lossHit + pMiss * lossMiss).toFixed(1));
+          const minimax = Math.max(lossHit, lossMiss);
+          return { idx, choice: c, lossHit, lossMiss, expLoss, minimax };
+        });
+        const minExp = Math.min(...rows.map(r => r.expLoss));
+        rows.forEach(r => { r.isOptimal = r.expLoss === minExp; r.gap = Number((r.expLoss - minExp).toFixed(1)); });
+        return rows;
+      }
+    };
+
+    function ending() {
+      const f = state.flags;
+      if (f.prep_stock && f.evac_early && !f.bridge_blocked && state.trapped === 0)
+        return { title: "精準算窗・平安望海", summary: "你在不確定性中守住備援、掌握撤離時間窗，全鎮零受困平安度過風暴。" };
+      if (f.bridge_blocked || state.trapped > 0)
+        return { title: "封橋改道・驚險脫困", summary: `風暴期間出現台 17 線封阻或 ${state.trapped} 人次受困，所幸最後仍啟動應變救援。` };
+      if (f.over_panic || state.budget < 25)
+        return { title: "過度動員・鎮庫透支", summary: "前期決策過於保守或倉促，雖然降低部分風險，但鎮庫預算與信任度受損較重。" };
+      return { title: "帶傷收束・待補課堂", summary: "完成四階段調度，但仍有資訊缺口未及時核實，建議回放對照不同決策。" };
+    }
+
+    function recordEvent(eventType, payload = {}) {
+      const m = curMap();
+      state.eventSeq += 1;
+      state.eventLogs.push({
+        event_seq: state.eventSeq,
+        study_phase: state.studyPhase,
+        session_id: state.sessionId,
+        timestamp_iso: new Date().toISOString(),
+        elapsed_from_map_ms: Date.now() - state.mapEnterTs,
+        map_id: m.id,
+        map_key: m.key,
+        stage_label: m.timeLabel,
+        event_type: eventType,
+        clues_count: state.clues.size,
+        clue_checks: state.clueChecks,
+        model_sim_runs: state.modelSimRuns,
+        budget: state.budget,
+        trust: state.trust,
+        trapped: state.trapped,
+        stars: state.stars,
+        ...payload
+      });
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportLogsJson() {
+      recordEvent("export_logs", { format: "json" });
+      const data = {
+        schema_version: "v21-living-world",
+        study_phase: state.studyPhase,
+        session_id: state.sessionId,
+        exported_at: new Date().toISOString(),
+        summary: {
+          cleared_maps: Array.from(state.cleared),
+          budget: state.budget, trust: state.trust, trapped: state.trapped, stars: state.stars,
+          tutorial_done: state.tutorialDone, map_stars_earned: state.mapStarsEarned,
+          shelter: state.shelter, flags: state.flags, ending: ending().title
+        },
+        decisions: state.history,
+        events: state.eventLogs
+      };
+      downloadFile(`wanghai_v21_${state.sessionId}.json`, JSON.stringify(data, null, 2), "application/json");
+      addLog("ok", "<strong>匯出完成</strong>｜已下載 v21 JSON 歷程檔。");
+    }
+
+    function exportLogsCsv() {
+      recordEvent("export_logs", { format: "csv" });
+      const cols = ["session_id","event_seq","study_phase","timestamp_iso","map_id","map_key","event_type","budget","trust","trapped","stars","choice_id","misconception","rt_ms","justification_len","rubric_score","expected_loss_gap","mrt_arm"];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = [cols.join(",")];
+      for (const e of state.eventLogs) rows.push(cols.map(c => esc(e[c])).join(","));
+      downloadFile(`wanghai_v21_${state.sessionId}.csv`, rows.join("\n"), "text/csv;charset=utf-8;");
+      addLog("ok", "<strong>匯出完成</strong>｜已下載 v21 CSV 事件表。");
+    }
+
+    const demoFx = { soundOn: true, audioCtx: null, bannerTimer: null };
+    function ensureAudioCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!demoFx.audioCtx) demoFx.audioCtx = new Ctx();
+      if (demoFx.audioCtx.state === "suspended") demoFx.audioCtx.resume().catch(() => {});
+      return demoFx.audioCtx;
+    }
+
+    function playTone(freq, dur = 0.12, type = "sine", gainVal = 0.06) {
+      if (!demoFx.soundOn) return;
+      try {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        g.gain.setValueAtTime(gainVal, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    // 動態背景音效系統（Web Audio 合成雨聲、風聲低頻與環境氛圍）
+    const ambientFx = {
+      running: false,
+      masterGain: null,
+      rainSource: null,
+      rainFilter: null,
+      rainGain: null,
+      windOsc: null,
+      windGain: null,
+      musicGain: null,
+      musicFilter: null,
+      musicTimer: null,
+      stepIdx: 0
+    };
+    const MUSIC_CHORDS = [
+      [220.0, 261.63, 329.63, 392.0], // Am7
+      [174.61, 220.0, 261.63, 349.23], // Fmaj7
+      [130.81, 196.0, 246.94, 329.63], // Cmaj7
+      [196.0, 246.94, 293.66, 392.0]   // G6
+    ];
+    const MUSIC_ARP = [
+      [440.0, 523.25, 659.25, 783.99, 659.25, 523.25],
+      [349.23, 440.0, 523.25, 698.46, 523.25, 440.0],
+      [261.63, 392.0, 493.88, 659.25, 493.88, 392.0],
+      [392.0, 493.88, 587.33, 783.99, 587.33, 493.88]
+    ];
+
+    function getStageAmbientGain() {
+      const intensity = (state.mapIdx + 1) / 4; // 隨關卡 1 -> 4 風雨與音樂亮度漸強
+      return demoFx.soundOn ? (0.18 + intensity * 0.12) : 0;
+    }
+
+    function stopAmbientAudio() {
+      if (ambientFx.musicTimer) {
+        clearInterval(ambientFx.musicTimer);
+        ambientFx.musicTimer = null;
+      }
+      try { ambientFx.rainSource?.stop(); } catch (_) {}
+      try { ambientFx.windOsc?.stop(); } catch (_) {}
+      ambientFx.running = false;
+      ambientFx.rainSource = null;
+      ambientFx.windOsc = null;
+      ambientFx.masterGain = null;
+    }
+
+    function triggerMusicStep() {
+      if (!ambientFx.running || !demoFx.audioCtx || !demoFx.soundOn || !ambientFx.musicFilter) return;
+      try {
+        const ctx = demoFx.audioCtx;
+        const now = ctx.currentTime;
+        const barIdx = Math.floor(ambientFx.stepIdx / 6) % MUSIC_CHORDS.length;
+        const noteIdx = ambientFx.stepIdx % 6;
+
+        // 每小節第一拍補一個柔和和弦墊底（避免低頻警報聽起來像壞掉）
+        if (noteIdx === 0) {
+          const chord = MUSIC_CHORDS[barIdx];
+          chord.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = i === 0 ? "triangle" : "sine";
+            osc.frequency.setValueAtTime(freq * 0.5, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.032, now + 0.45);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+            osc.connect(g);
+            g.connect(ambientFx.musicFilter);
+            osc.start(now);
+            osc.stop(now + 3.5);
+          });
+        }
+
+        // 輕柔指揮中心琶音（隨關卡提升亮度）
+        const arpFreq = MUSIC_ARP[barIdx][noteIdx];
+        const noteOsc = ctx.createOscillator();
+        const noteGain = ctx.createGain();
+        noteOsc.type = "sine";
+        noteOsc.frequency.setValueAtTime(arpFreq, now);
+        noteGain.gain.setValueAtTime(0.0001, now);
+        noteGain.gain.linearRampToValueAtTime(0.028, now + 0.04);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
+        noteOsc.connect(noteGain);
+        noteGain.connect(ambientFx.musicFilter);
+        noteOsc.start(now);
+        noteGain.stop(now + 0.56);
+
+        ambientFx.stepIdx += 1;
+      } catch (_) {}
+    }
+
+    function startAmbientAudio() {
+      if (!demoFx.soundOn) return;
+      if (ambientFx.running) {
+        updateAmbientByStage();
+        return;
+      }
+      try {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const master = ctx.createGain();
+        master.gain.value = getStageAmbientGain();
+        master.connect(ctx.destination);
+
+        // 連續白噪音經過帶通濾波器模擬風雨聲
+        const bufferSize = ctx.sampleRate * 2;
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const rainSource = ctx.createBufferSource();
+        rainSource.buffer = noiseBuffer;
+        rainSource.loop = true;
+
+        const rainFilter = ctx.createBiquadFilter();
+        rainFilter.type = "bandpass";
+        rainFilter.frequency.value = 820;
+        rainFilter.Q.value = 0.7;
+
+        const rainGain = ctx.createGain();
+        rainGain.gain.value = 0.085;
+        rainSource.connect(rainFilter);
+        rainFilter.connect(rainGain);
+        rainGain.connect(master);
+        rainSource.start();
+
+        // 壓低原本單調的低頻警報嗡鳴，讓音樂成為主體
+        const windOsc = ctx.createOscillator();
+        windOsc.type = "sine";
+        windOsc.frequency.value = 62;
+        const windGain = ctx.createGain();
+        windGain.gain.value = 0.014;
+        windOsc.connect(windGain);
+        windGain.connect(master);
+        windOsc.start();
+
+        // 音樂層總線（低通濾波隨關卡張開）
+        const musicFilter = ctx.createBiquadFilter();
+        musicFilter.type = "lowpass";
+        musicFilter.frequency.value = 1350;
+        musicFilter.Q.value = 0.9;
+
+        const musicGain = ctx.createGain();
+        musicGain.gain.value = 0.85;
+        musicFilter.connect(musicGain);
+        musicGain.connect(master);
+
+        ambientFx.masterGain = master;
+        ambientFx.rainSource = rainSource;
+        ambientFx.rainFilter = rainFilter;
+        ambientFx.rainGain = rainGain;
+        ambientFx.windOsc = windOsc;
+        ambientFx.windGain = windGain;
+        ambientFx.musicFilter = musicFilter;
+        ambientFx.musicGain = musicGain;
+        ambientFx.running = true;
+        updateAmbientByStage();
+
+        triggerMusicStep();
+        ambientFx.musicTimer = setInterval(triggerMusicStep, 580);
+      } catch (_) {}
+    }
+
+    function updateAmbientByStage() {
+      if (!ambientFx.running || !demoFx.audioCtx || !ambientFx.masterGain) return;
+      const now = demoFx.audioCtx.currentTime;
+      const intensity = (state.mapIdx + 1) / 4; // 隨關卡 1 -> 4 風雨與音樂亮度漸強
+      ambientFx.masterGain.gain.setTargetAtTime(getStageAmbientGain(), now, 0.35);
+      ambientFx.rainFilter?.frequency.setTargetAtTime(650 + intensity * 520, now, 0.5);
+      ambientFx.windOsc?.frequency.setTargetAtTime(54 + intensity * 24, now, 0.5);
+      ambientFx.windGain?.gain.setTargetAtTime(0.01 + intensity * 0.012, now, 0.4);
+      if (ambientFx.musicFilter) {
+        ambientFx.musicFilter.frequency.setTargetAtTime(1150 + intensity * 950, now, 0.6);
+      }
+    }
+
+    function setAmbientMute(muted) {
+      if (!muted) {
+        startAmbientAudio();
+        return;
+      }
+      if (!ambientFx.running || !demoFx.audioCtx || !ambientFx.masterGain) return;
+      ambientFx.masterGain.gain.setTargetAtTime(0, demoFx.audioCtx.currentTime, 0.25);
+    }
+
+    function updateAmbientByStage() {
+      if (!ambientFx.running || !demoFx.audioCtx) return;
+      const now = demoFx.audioCtx.currentTime;
+      const intensity = (state.mapIdx + 1) / 4; // 隨關卡 1 -> 4 風雨漸強
+      ambientFx.masterGain.gain.setTargetAtTime(demoFx.soundOn ? (0.14 + intensity * 0.12) : 0, now, 0.35);
+      ambientFx.rainFilter.frequency.setTargetAtTime(650 + intensity * 520, now, 0.5);
+      ambientFx.windOsc.frequency.setTargetAtTime(54 + intensity * 24, now, 0.5);
+      ambientFx.windGain.gain.setTargetAtTime(0.025 + intensity * 0.03, now, 0.4);
+    }
+
+    function setAmbientMute(muted) {
+      if (!ambientFx.running || !demoFx.audioCtx) {
+        if (!muted) startAmbientAudio();
+        return;
+      }
+      ambientFx.masterGain.gain.setTargetAtTime(muted ? 0 : (0.14 + ((state.mapIdx + 1) / 4) * 0.12), demoFx.audioCtx.currentTime, 0.25);
+    }
+
+    function showDemoBanner(title, body, shake = false) {
+      const el = $("demoBanner");
+      $("demoBannerTitle").textContent = title;
+      $("demoBannerBody").textContent = body;
+      el.classList.add("show");
+      if (shake) {
+        const wrap = document.querySelector(".world-wrap");
+        wrap.classList.remove("shake");
+        void wrap.offsetWidth;
+        wrap.classList.add("shake");
+      }
+      clearTimeout(demoFx.bannerTimer);
+      demoFx.bannerTimer = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function addLog(cls, text) {
+      const d = document.createElement("div");
+      d.className = "log-item " + cls;
+      d.innerHTML = text;
+      $("logList").prepend(d);
+    }
+
+    function nearestNpc() {
+      const npcs = curMap().npcs;
+      let best = npcs[0], bestD = Infinity;
+      for (const n of npcs) {
+        const d = Math.hypot(n.x - state.player.x, n.y - state.player.y);
+        if (d < bestD) { bestD = d; best = n; }
+      }
+      return { npc: best, dist: bestD };
+    }
+
+    let narrationTimer = null;
+    let lastNarration = "歡迎來到望海鎮。你原本是一名普通的鎮民，將在颱風與應變任務中運用數據與機率推理，協助居民降低傷亡並累積星級。";
+    function sayNarration(text, tag = "旁白") {
+      lastNarration = text;
+      const bar = $("narrationBar");
+      bar.querySelector(".narration-tag").textContent = tag;
+      $("narrationText").textContent = text;
+      bar.classList.remove("flash");
+      void bar.offsetWidth;
+      bar.classList.add("flash");
+      clearTimeout(narrationTimer);
+      narrationTimer = setTimeout(() => bar.classList.remove("flash"), 2400);
+    }
+
+    function switchMap(idx) {
+      const amaps = activeMaps();
+      if (idx < 0 || idx >= amaps.length || idx > state.unlockedMax) return;
+      state.mapIdx = idx;
+      state.mapEnterTs = Date.now();
+      state.player.x = 165;
+      state.player.y = 405;
+      recordEvent("map_enter", { source: "tab" });
+      sayNarration(curMap().introNarration, `颱風 ${curMap().id}/${amaps.length}`);
+      updateAmbientByStage();
+      renderTabsAndHud();
+    }
+
+    function goNextMap() {
+      const amaps = activeMaps();
+      if (!isMapCleared(curMap().id)) return;
+      if (state.mapIdx < amaps.length - 1) {
+        state.unlockedMax = Math.max(state.unlockedMax, state.mapIdx + 1);
+        switchMap(state.mapIdx + 1);
+        const m = curMap();
+        addLog("ok", `<strong>進入新布景</strong>｜${m.name}（${m.timeLabel}）`);
+      } else {
+        sayNarration("本模組調度完成，正在為你整理望海鎮的風暴結局報告。", "結局播報");
+        openEndingModal();
+      }
+    }
+
+    function openDataDictModal() {
+      state.modalMode = "dict";
+      $("modalTitle").textContent = "研究日誌資料字典（v21 Schema）";
+      const rows = [
+        ["session_id / event_seq", "字串／整數", "會話與事件排序鍵，用於遺失與重排檢核"],
+        ["study_phase / mrt_arm", "列舉", "Y1 規則式 / Y2 適應性 / Y3 MRT 隨機分派臂組"],
+        ["tutorial_done / map_stars_earned", "布林／物件", "防重複刷星紀錄（示範僅一次、正式關僅補差額）"],
+        ["expected_loss_gap", "浮點", "所選方案期望損失與理論最佳方案之差值"],
+        ["self_survival_est / objective_survival", "百分比", "自評生存率、模型客觀生存率與校準誤差"]
+      ];
+      $("modalBody").innerHTML = `
+        <p style="font-size:0.84rem; color:var(--muted);">可對照研究指標與防刷星紀錄進行匯入與清洗。</p>
+        <div class="story-list">
+          ${rows.map(([k, t, d]) => `<div class="story-row"><strong><code>${k}</code></strong> <span class="tag">${t}</span><div style="margin-top:3px;color:#cbd5e1;">${d}</div></div>`).join("")}
+        </div>
+      `;
+      $("backdrop").classList.add("open");
+    }
+
+    function openTutorialModal() {
+      state.modalMode = "tutorial";
+      state.modalOpenTs = Date.now();
+      recordEvent("tutorial_modal_open", { npc_id: "guide" });
+      $("modalTitle").textContent = "新手示範關｜領航學姊「小夏」帶你填一遍";
+      $("modalBody").innerHTML = `
+        <div class="speaker-line">
+          <span class="speaker">小夏</span>
+          <span class="tag">領航學姊（示範）</span>
+          <span class="tag">${state.tutorialDone ? "已領取首次 +1★（可無限練習）" : "首次完成 +1★"}</span>
+        </div>
+        <p style="margin:6px 0; line-height:1.55;">
+          「哈囉！第一次玩怕不會算、不知道理由要寫什麼嗎？我用一個超簡單的<strong>『要不要帶傘出門』</strong>小情境，帶你完整走一遍答題流程！」
+        </p>
+        <div class="plain-summary">
+          <strong>示範情境：</strong>氣象預報今天下雨機率 <strong>60%</strong>。帶傘有點重（小麻煩，代價 5），不帶傘淋濕很慘（大麻煩，代價 20）。<br/>
+          👉 <strong>白話判讀：</strong>平均來看，<strong>「先帶傘」</strong>最穩（期望損失 <strong>5</strong> &lt; 不帶傘的 <strong>12</strong>）。
+        </div>
+        <div class="mc-box">
+          <div class="mc-row">
+            <strong>步驟 1：試填理由（可點下方按鈕自動示範）</strong>
+            <button class="btn btn-gold" id="btnTutAutoFill" type="button">✨ 幫我填入示範答案</button>
+          </div>
+          <div class="mc-row">
+            <input class="mc-input" id="tutJustInput" type="text" placeholder="例：因為下雨機率過半，帶傘的代價比淋濕小很多" />
+          </div>
+          <div class="mc-checks">
+            <label><input type="checkbox" id="tutChkEvidence" /> 含證據／機率來源（下雨 60%）</label>
+            <label><input type="checkbox" id="tutChkLimit" /> 含誤差／假設限制（預報可能不準）</label>
+            <label><input type="checkbox" id="tutChkBackup" /> 含備援／觸發條件（出門前再看窗外）</label>
+          </div>
+        </div>
+        <div class="modal-choices">
+          <button class="m-choice" id="btnTutChoiceBest" type="button">
+            <strong>A. 先帶傘出門（示範推薦｜穩健、代價低）</strong>
+            <span>就像防災先「預置備援」，花小成本避開大損失。</span>
+          </button>
+          <button class="m-choice" id="btnTutChoiceRisk" type="button">
+            <strong>B. 不帶傘賭晴天（風險較高）</strong>
+            <span>就像什麼都不準備，萬一下雨會很慘。</span>
+          </button>
+        </div>
+      `;
+      $("btnTutAutoFill").addEventListener("click", () => {
+        $("tutJustInput").value = "因為下雨機率 60% 已過半，預報可能臨時變天，所以先帶傘並看窗外決定最穩。";
+        $("tutChkEvidence").checked = true;
+        $("tutChkLimit").checked = true;
+        $("tutChkBackup").checked = true;
+        recordEvent("tutorial_autofill_used", { npc_id: "guide" });
+      });
+      const finishTut = (choiceId) => {
+        const just = ($("tutJustInput").value || "").trim();
+        const checked = ($("tutChkEvidence").checked ? 1 : 0) + ($("tutChkLimit").checked ? 1 : 0) + ($("tutChkBackup").checked ? 1 : 0);
+        if (just.length < 8 || checked < 1) {
+          sayNarration("小夏提醒：可以先點「幫我填入示範答案」，或自己寫滿 8 個字並勾選至少一項依據喔！", "示範提醒");
+          $("tutJustInput").focus();
+          return;
+        }
+        if (!state.clues.has("T0")) state.clues.add("T0");
+        const firstTut = !state.tutorialDone;
+        if (firstTut) {
+          state.tutorialDone = true;
+          state.stars += 1;
+          spawnFloatPopup("+1★ 首次示範獎勵", "#fef08a", state.player.x / 960, state.player.y / 560);
+        }
+        recordEvent("tutorial_completed", { choice_id: choiceId, justification_len: just.length, rubric_score: checked, first_time: firstTut });
+        playTone(659, 0.16, "triangle", 0.06);
+        showDemoBanner(
+          firstTut ? "示範完成！+1★ 獎勵" : "練習完成（已領過首次獎勵）",
+          firstTut ? "星星可點擊右上金黃色「⭐ 商店」兌換防災建材。" : "重複練習不重複發放星星，往右找「林哲安」或「魏明輝」正式挑戰！",
+          false
+        );
+        addLog("ok", firstTut ? "<strong>新手示範完成</strong>｜首次完成小夏示範（+1★，可至星星商店兌換建材）。" : "<strong>新手示範練習</strong>｜已重新練習（首次獎勵已領取，不重複加星）。");
+        sayNarration("太棒了！示範完成，現在可以往右走去找氣象員林哲安或海巡隊長魏明輝開始正式任務。", "小夏");
+        closeModal();
+        renderTabsAndHud();
+      };
+      $("btnTutChoiceBest").addEventListener("click", () => finishTut("TUT_UMBRELLA"));
+      $("btnTutChoiceRisk").addEventListener("click", () => finishTut("TUT_NO_UMBRELLA"));
+      $("backdrop").classList.add("open");
+    }
+
+    function openQuestModal() {
+      const m = curMap(), { npc } = nearestNpc();
+      if (npc.isTutorial) return openTutorialModal();
+      state.modalMode = "quest";
+      state.modalOpenTs = Date.now();
+      recordEvent("decision_modal_open", { npc_id: npc.id });
+      const prevBest = state.mapStarsEarned[m.id] || 0;
+      $("modalTitle").textContent = `颱風 ${m.id}/${activeMaps().length}・${m.name}（${m.timeLabel}）M/C 決策與辯護`;
+      $("modalBody").innerHTML = `
+        <div class="speaker-line">
+          <span class="speaker">${npc.name}</span>
+          <span class="tag">${npc.role}</span>
+          <span class="tag">${isMapCleared(m.id) ? `已通關｜歷史最佳 ${prevBest}★` : "待作答解鎖下一地圖"}</span>
+        </div>
+        <p style="margin:6px 0;">${m.dialogue}</p>
+        <div class="calc-banner">${m.calc}</div>
+        <div class="plain-summary" id="plainSummaryBox">
+          <strong>白話判讀：</strong>正在計算目前最划算的方案……
+        </div>
+        <div class="diff-help-bar">
+          <div class="diff-pills">
+            <span style="color:var(--muted);">這題自評難度：</span>
+            <button class="diff-btn" data-diff="easy" type="button">簡單</button>
+            <button class="diff-btn active" data-diff="medium" type="button">普通</button>
+            <button class="diff-btn" data-diff="hard" type="button">看不懂／卡關</button>
+          </div>
+          <button class="btn-help" id="btnNeedHelp" type="button">🆘 看不懂就點求助</button>
+        </div>
+        <details class="math-details" id="mathDetailsBox">
+          <summary>展開查看計算公式、貝氏更新滑桿與期望損失表（選修／驗算）</summary>
+          <div class="math-lab" style="margin-top:8px;">
+            <div class="mc-row">
+              <strong>[M 貝氏更新實驗室]</strong>
+              <label>先驗 P(H) <input id="simProb" type="range" min="10" max="90" value="${m.prob}" /></label>
+              <span id="simProbVal">${m.prob}%</span>
+              <label>命中率 P(E|H) <input id="likHit" type="range" min="40" max="99" value="85" /></label>
+              <span id="likHitVal">85%</span>
+              <label>誤報率 P(E|H') <input id="likFalse" type="range" min="5" max="60" value="25" /></label>
+              <span id="likFalseVal">25%</span>
+              <button class="btn" id="btnSimRun" type="button">更新後驗與矩陣</button>
+            </div>
+            <div class="math-grid">
+              <div class="math-cell">後驗 P(H|E)：<strong id="postProbText">${m.prob}%</strong> <input class="calc-input" style="width:62px;" id="studentPostInput" type="number" step="0.5" placeholder="估P%" /></div>
+              <div class="math-cell">手算 E[L]：<input class="calc-input" id="studentExpInput" type="number" step="0.1" placeholder="輸入E[L]" /> <button class="btn" id="btnCheckMath" type="button">驗算</button></div>
+              <div class="math-cell" id="mathCheckStatus">狀態：尚未驗算（容許 ±2.5；通過 +1★）</div>
+            </div>
+            <div id="lossMatrixWrap"></div>
+          </div>
+        </details>
+        <div class="mrt-banner" id="mrtBanner">載入決策點鷹架中...</div>
+        <div class="math-lab">
+          <div class="mc-row">
+            <strong>[C 風險溝通]</strong>
+            <input class="mc-input" id="justInput" type="text" placeholder="用自己的話寫出理由（至少 8 字，例如：先備援成本低、留有撤離空間）" />
+          </div>
+          <div class="mc-checks">
+            <label><input type="checkbox" id="chkEvidence" /> 含證據／機率來源</label>
+            <label><input type="checkbox" id="chkLimit" /> 含誤差／假設限制</label>
+            <label><input type="checkbox" id="chkBackup" /> 含備援／觸發條件</label>
+          </div>
+        </div>
+        <div class="modal-choices">
+          ${m.choices.map((c, i) => `
+            <button class="m-choice" data-i="${i}" type="button">
+              <strong>${c.title}</strong><span>${c.sub}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+      const phaseCfg = STUDY_PHASE_CONFIG[state.studyPhase] || STUDY_PHASE_CONFIG.Y3_MRT;
+      const activeArm = (MRT_FEATURE_FLAG && phaseCfg.mrtEnabled)
+        ? MRT_ARMS[Math.floor(Math.random() * MRT_ARMS.length)]
+        : (MRT_ARMS.find(a => a.key === phaseCfg.fixedArm) || MRT_ARMS[0]);
+      state.lastMrtArm = activeArm.key;
+      $("mrtPill").textContent = "MRT: " + activeArm.key;
+      $("mrtBanner").innerHTML = `<strong>${activeArm.label}</strong>｜${activeArm.prompt}`;
+      recordEvent("mrt_assignment", { mrt_arm: activeArm.key, npc_id: npc.id });
+
+      let currentPostProb = m.prob;
+      let currentMatrix = ProbabilityEngine.buildMatrix(m, currentPostProb);
+      let studentMathOk = false;
+      const renderMatrixTable = () => {
+        const bestRow = currentMatrix.find(r => r.isOptimal) || currentMatrix[0];
+        if ($("plainSummaryBox") && bestRow) {
+          $("plainSummaryBox").innerHTML = `<strong>白話判讀：</strong>更新後危險度約 <strong>${currentPostProb}%</strong>；目前平均最省代價的是 <strong>${bestRow.choice.id}</strong>（期望損失 <strong>${bestRow.expLoss}</strong>，越低越穩）。`;
+        }
+        $("postProbText").textContent = currentPostProb + "%";
+        $("lossMatrixWrap").innerHTML = `
+          <table class="math-matrix">
+            <thead><tr><th>方案</th><th>災發損失 L(a,H)</th><th>未發損失 L(a,H')</th><th>期望損失 E[L]</th><th>Minimax</th><th>差距</th></tr></thead>
+            <tbody>
+              ${currentMatrix.map(r => `
+                <tr class="${r.isOptimal ? "best-row" : ""}">
+                  <td>${r.choice.id} ${r.isOptimal ? "★最優" : ""}</td>
+                  <td>${r.lossHit}</td><td>${r.lossMiss}</td><td><strong>${r.expLoss}</strong></td><td>${r.minimax}</td><td>+${r.gap}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      };
+      renderMatrixTable();
+
+      let selectedDiff = "medium";
+      let helpClicks = 0;
+      $("modalBody").querySelectorAll(".diff-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedDiff = btn.dataset.diff;
+          $("modalBody").querySelectorAll(".diff-btn").forEach(b => b.classList.toggle("active", b === btn));
+          if (selectedDiff === "hard") {
+            $("handbookDrawer")?.classList.add("open");
+            if ($("mathDetailsBox")) $("mathDetailsBox").open = true;
+          }
+        });
+      });
+      $("btnNeedHelp")?.addEventListener("click", () => {
+        helpClicks += 1;
+        $("handbookDrawer")?.classList.add("open");
+        if ($("mathDetailsBox")) $("mathDetailsBox").open = true;
+        const bestRow = currentMatrix.find(r => r.isOptimal) || currentMatrix[0];
+        if ($("plainSummaryBox") && bestRow) {
+          $("plainSummaryBox").innerHTML = `<strong>白話求助提示：</strong>目前平均最省代價的是 <strong>${bestRow.choice.id}</strong>（期望損失 <strong>${bestRow.expLoss}</strong>）；理由可寫「先備援成本低、保留撤離空間」。`;
+        }
+        showDemoBanner("已開啟公式小冊與白話提示", "右側已展開「公式小冊」，並幫你把關鍵思路翻成白話。", false);
+      });
+      ["simProb", "likHit", "likFalse"].forEach(id => $(id).addEventListener("input", () => {
+        $("simProbVal").textContent = $("simProb").value + "%";
+        $("likHitVal").textContent = $("likHit").value + "%";
+        $("likFalseVal").textContent = $("likFalse").value + "%";
+      }));
+      $("btnSimRun").addEventListener("click", () => {
+        state.modelSimRuns += 1;
+        currentPostProb = ProbabilityEngine.posterior(Number($("simProb").value), Number($("likHit").value), Number($("likFalse").value));
+        currentMatrix = ProbabilityEngine.buildMatrix(m, currentPostProb);
+        renderMatrixTable();
+        recordEvent("model_simulation_run", { posterior_prob: currentPostProb / 100 });
+      });
+      $("btnCheckMath").addEventListener("click", () => {
+        const val = Number($("studentExpInput").value);
+        const postEst = Number($("studentPostInput")?.value);
+        const postOk = Number.isNaN(postEst) || Math.abs(postEst - currentPostProb) <= 6.0;
+        const bestExp = Math.min(...currentMatrix.map(r => r.expLoss));
+        state.studentMathChecks += 1;
+        if (!Number.isNaN(val) && Math.abs(val - bestExp) <= 2.5 && postOk) {
+          studentMathOk = true;
+          state.studentMathCorrect += 1;
+          $("mathCheckStatus").textContent = `驗算通過！P=${currentPostProb}%、最佳 E[L]=${bestExp}`;
+        } else {
+          studentMathOk = false;
+          $("mathCheckStatus").textContent = `再算一次：P≈${currentPostProb}%、E[L] 最佳約 ${bestExp}`;
+        }
+      });
+
+      $("modalBody").querySelectorAll(".m-choice").forEach(btn => btn.addEventListener("click", () => {
+        const just = ($("justInput").value || "").trim();
+        const rubricScore = ($("chkEvidence").checked ? 1 : 0) + ($("chkLimit").checked ? 1 : 0) + ($("chkBackup").checked ? 1 : 0);
+        if (just.length < 8 || rubricScore < 1) {
+          sayNarration("鷹架提示：請填寫至少 8 字辯護，並勾選至少一項溝通規準（證據來源／誤差限制／備援條件）。", "認知鷹架");
+          $("justInput").focus();
+          return;
+        }
+        const c = m.choices[Number(btn.dataset.i)];
+        const rtMs = Date.now() - (state.modalOpenTs || Date.now());
+        const rowMatch = currentMatrix.find(r => r.choice.id === c.id);
+        const expLossGap = rowMatch ? rowMatch.gap : computeExpectedLossGap(m, c);
+        state.budget = Math.max(0, state.budget + c.dB);
+        state.trust = Math.max(0, Math.min(100, state.trust + c.dT));
+        state.trapped += c.dTr;
+        state.flags = { ...state.flags, ...c.set };
+        state.cleared.add(m.id);
+        state.disasterCleared[state.disasterKey].add(m.id);
+
+        const mathBonus = studentMathOk ? 1 : 0;
+        const baseStars = (!c.mis && state.modelSimRuns > 0 && rubricScore >= 2) ? 2 : (!c.mis ? 2 : 1);
+        const earnedStars = Math.min(3, baseStars + (c.mis ? 0 : mathBonus));
+        const prevMapBest = state.mapStarsEarned[m.id] || 0;
+        const deltaStars = Math.max(0, earnedStars - prevMapBest);
+        state.mapStarsEarned[m.id] = Math.max(prevMapBest, earnedStars);
+        state.stars += deltaStars;
+
+        if (state.mapIdx < MAPS.length - 1) state.unlockedMax = Math.max(state.unlockedMax, state.mapIdx + 1);
+        state.history.push({ map: m.name, stage: m.timeLabel, speaker: npc.name, choiceTitle: c.title, note: c.note, consequence: c.consequence || c.note, mis: c.mis || null, justification: just, rubricScore, expLossGap, stars: earnedStars, rtMs });
+        recordEvent("decision_submit", { choice_id: c.id, misconception: c.mis || "none", rt_ms: rtMs, justification_len: just.length, rubric_score: rubricScore, expected_loss_gap: expLossGap, earned_stars: earnedStars, delta_stars: deltaStars, mrt_arm: activeArm.key });
+
+        const isBad = !!(c.mis || c.set.bridge_blocked);
+        playTone(isBad ? 190 : 587, isBad ? 0.28 : 0.18, isBad ? "sawtooth" : "triangle", 0.07);
+        showDemoBanner(
+          isBad ? "風險警報觸發" : (deltaStars > 0 ? `決策生效 +${deltaStars}★` : "重新作答完成（本關星星已領滿）"),
+          `${c.note}（預算 ${c.dB >= 0 ? "+" : ""}${c.dB}、信任 ${c.dT >= 0 ? "+" : ""}${c.dT}）`,
+          isBad
+        );
+        spawnFloatPopup(deltaStars > 0 ? `+${deltaStars}★  Gap ${expLossGap}` : `Gap ${expLossGap} (已領星)`, isBad ? "#fda4af" : "#86efac", state.player.x / 960, state.player.y / 560);
+        addLog(isBad ? "bad" : "ok", `<strong>${m.name}</strong>｜${c.note}（本次評等 ${earnedStars}★，實領 +${deltaStars}★）`);
+        sayNarration(c.consequence || c.note, "決策後果");
+        closeModal();
+        renderTabsAndHud();
+        if (state.mapIdx === activeMaps().length - 1) openEndingModal();
+      }));
+      $("backdrop").classList.add("open");
+    }
+
+    function computeSurvival() {
+      const sh = state.shelter;
+      let score = 55;
+      if (sh.sandbag) score += 12;
+      if (sh.generator) score += 10;
+      if (sh.comms) score += 10;
+      if (sh.medical) score += 8;
+      score -= state.trapped * 7;
+      if (state.flags.bridge_blocked) score -= 8;
+      return Math.max(5, Math.min(99, score));
+    }
+
+    function openShelterModal() {
+      state.modalMode = "shelter";
+      const objSurv = computeSurvival();
+      const diff = Math.abs(state.selfSurvivalEst - objSurv);
+      const avail = getAvailableStars();
+      $("modalTitle").textContent = "🛒 星星商店・庇護所建材兌換與傷勢評估表";
+      $("modalBody").innerHTML = `
+        <p style="font-size:0.86rem; color:var(--muted);">用星星兌換防災建材，提升望海鎮的<strong>模型客觀生存率</strong>！累計星級：<strong>${state.stars}★</strong>｜已投入：<strong>${getSpentStars()}★</strong>｜可用餘額：<strong id="availStars" style="color:#fef08a;">${avail}★</strong></p>
+        <div class="mc-box" style="gap:10px;">
+          ${SHELTER_ITEMS.map(item => {
+            const owned = !!state.shelter[item.key];
+            const canBuy = !owned && avail >= item.cost;
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:#0b1829; border:1px solid ${owned ? "rgba(34,197,94,0.55)" : "var(--border)"}; border-radius:9px; padding:10px 12px;">
+                <div style="flex:1; min-width:200px;">
+                  <div style="font-weight:700; font-size:0.9rem; color:${owned ? "#bbf7d0" : "#e2e8f0"};">
+                    ${item.name} <span class="tag">${item.cost}★</span> <span class="tag" style="color:#86efac; border-color:rgba(34,197,94,0.45); background:rgba(34,197,94,0.12);">生存率 ${item.bonus}</span>
+                  </div>
+                  <div style="font-size:0.78rem; color:var(--muted); margin-top:3px;">${item.effect}</div>
+                </div>
+                <button class="btn ${owned ? "btn-ok" : (canBuy ? "btn-gold" : "")}" data-buy="${item.key}" type="button" ${(!canBuy || owned) ? "disabled" : ""}>
+                  ${owned ? "✓ 已購入" : (canBuy ? `購入（-${item.cost}★）` : `星星不足（需 ${item.cost}★）`)}
+                </button>
+              </div>
+            `;
+          }).join("")}
+          <div class="mc-hint" id="shelterCostHint">點擊右側「購入」按鈕即可立即兌換，並彈出效果說明。</div>
+          <div class="mc-row" style="margin-top:4px;">
+            <label>自評生存機率 <input id="estSurvRange" type="range" min="10" max="99" value="${state.selfSurvivalEst}" /></label>
+            <strong id="estSurvVal">${state.selfSurvivalEst}%</strong>
+            <span class="tag">模型客觀生存率：${objSurv}%</span>
+            <span class="tag">校準絕對誤差：${diff}%</span>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn btn-ok" id="btnSaveShelter" type="button">儲存校準紀錄並關閉</button>
+        </div>
+      `;
+
+      $("estSurvRange").addEventListener("input", () => {
+        state.selfSurvivalEst = Number($("estSurvRange").value);
+        $("estSurvVal").textContent = state.selfSurvivalEst + "%";
+      });
+
+      $("modalBody").querySelectorAll("[data-buy]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = SHELTER_ITEMS.find(i => i.key === btn.dataset.buy);
+          if (!item || state.shelter[item.key] || getAvailableStars() < item.cost) return;
+          const beforeSurv = computeSurvival();
+          state.shelter[item.key] = true;
+          const afterSurv = computeSurvival();
+          recordEvent("shelter_item_purchase", { item_key: item.key, cost_stars: item.cost, survival_before: beforeSurv, survival_after: afterSurv });
+          playTone(698, 0.14, "triangle", 0.06);
+          state.history.push({
+            type: "shop",
+            map: "星星商店（庇護所整備）",
+            stage: "即時整備",
+            speaker: "後勤物資站",
+            choiceTitle: `兌換「${item.name}」（-${item.cost}★）`,
+            note: `模型客觀生存率 ${beforeSurv}% → ${afterSurv}%`,
+            consequence: `你立即將「${item.name}」送往望海鎮庇護所與前線。${item.effect} 避難的長輩與志工聽到物資到位，士氣與安全感明顯提升。`,
+            mis: null
+          });
+          showDemoBanner(`已購入：${item.name}（-${item.cost}★）`, `${item.effect} 客觀生存率 ${beforeSurv}% → ${afterSurv}%！`, false);
+          addLog("ok", `<strong>星星商店購入</strong>｜${item.name}（-${item.cost}★），客觀生存率 ${beforeSurv}% → ${afterSurv}%。`);
+          sayNarration(`你購入了「${item.name}」，客觀生存率從 ${beforeSurv}% 提升至 ${afterSurv}%。`, "物資整備");
+          renderTabsAndHud();
+          openShelterModal();
+        });
+      });
+
+      $("btnSaveShelter").addEventListener("click", () => {
+        const spent = getSpentStars();
+        const newObj = computeSurvival();
+        const absErr = Math.abs(state.selfSurvivalEst - newObj);
+        recordEvent("shelter_calibration_save", {
+          shelter: { ...state.shelter },
+          spent_stars: spent,
+          available_stars: state.stars - spent,
+          self_survival_est: state.selfSurvivalEst,
+          objective_survival: newObj,
+          calibration_abs_err: absErr
+        });
+        addLog("ok", `<strong>庇護所校準</strong>｜投入 ${spent}★（餘 ${state.stars - spent}★），自評 ${state.selfSurvivalEst}% vs. 客觀 ${newObj}%（誤差 ${absErr}%）`);
+        closeModal();
+      });
+      $("backdrop").classList.add("open");
+    }
+
+    function buildDiagnosticReport() {
+      const strengths = [];
+      const weaknesses = [];
+      const decisions = state.history.filter(h => h.type !== "shop");
+      const shopActions = state.history.filter(h => h.type === "shop");
+      const misList = decisions.filter(h => h.mis).map(h => `${h.map}：${h.mis}`);
+
+      if (state.studentMathCorrect > 0) strengths.push(`機率與期望損失驗算通過（${state.studentMathCorrect}/${state.studentMathChecks} 次）`);
+      else if (state.studentMathChecks > 0) weaknesses.push("手算期望損失 E[L] 尚未穩定命中，建議搭配右側「公式小冊」多練習 E[L] = p×災發 + (1-p)×未發。");
+      else weaknesses.push("尚未嘗試手算驗算期望損失，建議下次展開算式區，把感覺量化成數字比較。");
+
+      if (misList.length > 0) weaknesses.push(`決策中曾出現風險迷思：${misList.join("、")}。建議回頭對照「差距 (Gap)」最高的關卡。`);
+      else if (decisions.length > 0) strengths.push("四階段決策皆避開了基準率忽視、賭徒謬誤與時間窗誤算！");
+
+      const avgRubric = decisions.length ? (decisions.reduce((s, h) => s + (h.rubricScore || 0), 0) / decisions.length) : 0;
+      if (avgRubric >= 2) strengths.push(`風險溝通理由完整（平均涵蓋 ${avgRubric.toFixed(1)}/3 項規準）。`);
+      else if (decisions.length > 0) weaknesses.push("溝通理由偏短或缺少「誤差限制／備援條件」，面對居民質疑時說服力會較弱。");
+
+      if (shopActions.length > 0) strengths.push(`善用星星商店整備庇護所（已購入 ${shopActions.length} 項物資，客觀生存率達 ${computeSurvival()}%）。`);
+      else weaknesses.push("尚未在星星商店兌換防洪或醫療物資，若遇到極端情況，鎮民的緩衝空間會較小。");
+
+      if (!strengths.length) strengths.push("已完成基本任務流程，正處於建立風險直覺的起步階段。");
+      if (!weaknesses.length) weaknesses.push("目前各項指標表現均衡，建議挑戰「解鎖全圖重玩」來比較不同路線的代價差異！");
+      return { strengths, weaknesses };
+    }
+
+    function openEndingModal() {
+      const e = ending();
+      const diag = buildDiagnosticReport();
+      state.modalMode = "ending";
+      playTone(392, 0.22, "triangle", 0.08);
+      setTimeout(() => playTone(523, 0.32, "triangle", 0.08), 180);
+      $("modalTitle").textContent = `🏁 遊戲結束・望海鎮完整劇本與診斷報告`;
+      $("modalBody").innerHTML = `
+        <div class="ending-hero" style="border-color:rgba(251,191,36,0.7); background:linear-gradient(135deg, rgba(251,191,36,0.16), rgba(56,189,248,0.14), rgba(34,197,94,0.12));">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+            <span class="tag" style="color:#0b1220; background:#fbbf24; border-color:#fef08a; font-weight:800;">GAME OVER｜任務已結算</span>
+            <span class="pill ok">完整劇情劇本已生成</span>
+          </div>
+          <h3 style="margin:0 0 6px; color:#fef08a; font-size:1.25rem;">${e.title}</h3>
+          <p style="margin:0; line-height:1.65;">${e.summary}</p>
+        </div>
+        <div class="ending-grid">
+          <div class="e-box"><span>剩餘預算</span><strong>${state.budget}</strong></div>
+          <div class="e-box"><span>民眾信任度</span><strong>${state.trust}%</strong></div>
+          <div class="e-box"><span>客觀生存率 / 受困</span><strong>${computeSurvival()}% / ${state.trapped} 人</strong></div>
+        </div>
+
+        <strong style="font-size:0.95rem; color:#7dd3fc;">📜 望海鎮風暴紀事（你的決定 × 行動結果 × 民眾反應）</strong>
+        <div class="story-list" style="margin-bottom:14px;">
+          ${state.history.length ? state.history.map((h, idx) => `
+            <div class="story-row" style="border-left-color:${h.type === "shop" ? "#fbbf24" : (h.mis ? "#f43f5e" : "#22c55e")};">
+              <div style="font-weight:700; color:${h.type === "shop" ? "#fef08a" : "#e0f2fe"};">
+                第 ${idx + 1} 幕｜${h.map}（${h.stage}）— ${h.choiceTitle}
+              </div>
+              <div style="margin-top:4px; color:#f1f5f9; line-height:1.55;">
+                ${h.consequence || h.note}
+              </div>
+              ${h.justification ? `<div style="margin-top:4px; font-size:0.77rem; color:#94a3b8;">你的決策辯護：「${h.justification}」</div>` : ""}
+            </div>
+          `).join("") : `<div class="story-row">你尚未完成任何決策或商店採購，快回到地圖與角色互動並編寫你的故事吧！</div>`}
+        </div>
+
+        <div class="mc-box" style="border-color:rgba(56,189,248,0.5);">
+          <strong style="font-size:0.92rem; color:#fef08a;">🩺 個人化風險素養診斷</strong>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; font-size:0.82rem;">
+            <div style="background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.4); border-radius:8px; padding:10px;">
+              <strong style="color:#86efac;">✅ 已掌握的亮點</strong>
+              <ul style="margin:6px 0 0; padding-left:18px; line-height:1.55;">
+                ${diag.strengths.map(s => `<li>${s}</li>`).join("")}
+              </ul>
+            </div>
+            <div style="background:rgba(244,63,94,0.1); border:1px solid rgba(244,63,94,0.4); border-radius:8px; padding:10px;">
+              <strong style="color:#fda4af;">⚠️ 需要加強的地方</strong>
+              <ul style="margin:6px 0 0; padding-left:18px; line-height:1.55;">
+                ${diag.weaknesses.map(w => `<li>${w}</li>`).join("")}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="life-transfer-box">
+          <strong>生活遷移任務（108 課綱素養延伸）</strong>
+          <div style="margin:6px 0; color:#e2e8f0;">請用「機率更新 × 期望損失」寫出一件生活中的不確定決策：</div>
+          <input class="mc-input" id="lifeTransferInput" style="width:100%;" value="${state.lifeTransferNote}" placeholder="例：雨天機率 60% 時，提早 15 分鐘出門的期望時間成本低於遲到扣分..." />
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; justify-content:flex-end;">
+          <button class="btn" id="btnReplayFree" type="button">解鎖全圖重玩（對照路線）</button>
+          <button class="btn btn-ok" id="btnReplayFresh" type="button">重新開始新的一局</button>
+        </div>
+      `;
+      const saveLifeTransfer = () => {
+        const el = $("lifeTransferInput");
+        if (el) state.lifeTransferNote = el.value.trim();
+      };
+      $("btnReplayFree").addEventListener("click", () => { saveLifeTransfer(); closeModal(); resetGame(true); });
+      $("btnReplayFresh").addEventListener("click", () => { saveLifeTransfer(); closeModal(); resetGame(false); });
+      $("backdrop").classList.add("open");
+    }
+
+    function resetGame(keepCleared = false) {
+      state.mapIdx = 0;
+      state.mapEnterTs = Date.now();
+      state.unlockedMax = keepCleared ? MAPS.length - 1 : 0;
+      state.cleared.clear();
+      state.disasterCleared.typhoon.clear();
+      state.clues.clear();
+      state.clueChecks = 0;
+      state.modelSimRuns = 0;
+      state.stars = 0;
+      state.tutorialDone = false;
+      state.mapStarsEarned = {};
+      state.shelter = { sandbag: false, generator: false, comms: false, medical: false };
+      state.player = { x: 165, y: 405, speed: 6.8, facing: 1, walk: 0 };
+      state.budget = 100;
+      state.trust = 80;
+      state.trapped = 0;
+      state.flags = { prep_stock: false, over_panic: false, evac_early: false, bridge_blocked: false, verified_rumor: false, coast_guard_alert: false };
+      state.history = [];
+      state.eventLogs = [];
+      state.lastMrtArm = "none";
+      $("mrtPill").textContent = "MRT: -";
+      $("logList").innerHTML = "";
+      addLog("ok", keepCleared ? "<strong>自由回放模式</strong>｜已解鎖全部 4 張地圖，可對照不同決策路線。" : "<strong>新的一局</strong>｜已重置所有數值與旗標，從高山氣象台重新開始。");
+      sayNarration(keepCleared ? "已開啟自由回放模式：4 張地圖皆可切換。" : MAPS[0].introNarration, "旁白重啟");
+      renderTabsAndHud();
+    }
+
+    function closeModal() { $("backdrop").classList.remove("open"); state.modalMode = null; }
+
+    function renderTabsAndHud() {
+      const m = curMap(), amaps = activeMaps(), clearedNow = isMapCleared(m.id);
+      $("stagePill").textContent = `颱風 ${m.id}/${amaps.length}・${m.name}`;
+      $("gatePill").textContent = clearedNow ? "通關門檻：已解鎖" : "通關門檻：未完成";
+      $("gatePill").className = "pill" + (clearedNow ? " ok" : "");
+      $("progPill").textContent = `進度：${state.disasterCleared.typhoon.size} / ${amaps.length}（颱風）`;
+      $("gateBadge").textContent = clearedNow
+        ? (m.portal && amaps[state.mapIdx + 1] ? `已通關！可走進右側傳送門前往 ${amaps[state.mapIdx + 1].name}` : `已通關！可查看結局報告`)
+        : `先完成本圖角色彈出決策，再走進傳送門`;
+
+      $("hProb").textContent = m.prob + "%";
+      $("hErr").textContent = m.err + "km";
+      $("hClues").textContent = `${state.clues.size}/6`;
+      $("hBudget").textContent = state.budget;
+      $("hTrust").textContent = state.trust;
+      if ($("mBudgetBar")) $("mBudgetBar").style.width = Math.max(0, Math.min(100, state.budget)) + "%";
+      if ($("mTrustBar")) $("mTrustBar").style.width = Math.max(0, Math.min(100, state.trust)) + "%";
+      $("hTrapped").textContent = state.trapped;
+      $("hStars").textContent = state.stars + "★";
+
+      $("btnNextMap").disabled = !clearedNow;
+      $("btnNextMap").textContent = m.portal && amaps[state.mapIdx + 1] ? `進入 ${amaps[state.mapIdx + 1].name} →` : "查看結局報告";
+
+      $("mapTabs").innerHTML = amaps.map((mp, i) => {
+        const locked = i > state.unlockedMax, active = i === state.mapIdx, done = isMapCleared(mp.id);
+        return `<button class="map-tab ${active ? "active" : ""} ${done ? "cleared" : ""} ${locked ? "locked" : ""}" data-idx="${i}" type="button">${mp.id}. ${mp.name}${done ? " ✓" : locked ? " 🔒" : ""}</button>`;
+      }).join("");
+      $("mapTabs").querySelectorAll(".map-tab").forEach(b => b.addEventListener("click", () => switchMap(Number(b.dataset.idx))));
+
+      $("flagBar").innerHTML = Object.entries(FLAGS_DEF).map(([k, label]) => {
+        const on = !!state.flags[k];
+        const cls = !on ? "flag" : (k === "over_panic" || k === "bridge_blocked" ? "flag bad" : "flag on");
+        return `<span class="${cls}">${on ? "●" : "○"} ${label}</span>`;
+      }).join("");
+    }
+
+    function drawCloudsAndLightning(ctx, w, t) {
+      const puffs = [[90,82,68],[160,68,86],[250,86,72],[430,64,94],[540,84,78],[720,72,92],[840,92,74]];
+      for (const [bx, by, r] of puffs) {
+        const shift = Math.sin(t * 0.008 + bx) * 14;
+        const g = ctx.createRadialGradient(bx + shift, by - 10, 10, bx + shift, by, r);
+        g.addColorStop(0, "rgba(148,163,184,0.34)");
+        g.addColorStop(0.65, "rgba(30,41,59,0.68)");
+        g.addColorStop(1, "rgba(15,23,42,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(bx + shift, by, r, 0, Math.PI * 2); ctx.fill();
+      }
+      if (t % 210 < 7) {
+        ctx.strokeStyle = "rgba(224,242,254,0.75)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(610, 92); ctx.lineTo(590, 148); ctx.lineTo(622, 168); ctx.lineTo(598, 224); ctx.stroke();
+      }
+    }
+
+    function drawScenery(w, h, m, f) {
+      const t = state.tick;
+      const sky = wCtx.createLinearGradient(0, 0, 0, h * 0.72);
+      if (m.key === "radar") { sky.addColorStop(0, "#05111f"); sky.addColorStop(0.55, "#113352"); sky.addColorStop(1, "#24577d"); }
+      else if (m.key === "bridge") { sky.addColorStop(0, "#141929"); sky.addColorStop(0.55, "#3a2d36"); sky.addColorStop(1, "#8a4b2d"); }
+      else if (m.key === "harbor") { sky.addColorStop(0, "#0a1b2a"); sky.addColorStop(0.55, "#183a4d"); sky.addColorStop(1, "#376d7c"); }
+      else { sky.addColorStop(0, "#0d0b18"); sky.addColorStop(0.6, "#251833"); sky.addColorStop(1, "#5c273b"); }
+      wCtx.fillStyle = sky; wCtx.fillRect(0, 0, w, h);
+
+      if (m.key !== "hall") {
+        drawCloudsAndLightning(wCtx, w, t);
+        wCtx.fillStyle = "#0b1a29";
+        wCtx.beginPath(); wCtx.moveTo(0, 330); wCtx.lineTo(150, 200); wCtx.lineTo(350, 285); wCtx.lineTo(590, 175); wCtx.lineTo(820, 260); wCtx.lineTo(960, 210); wCtx.lineTo(960, 560); wCtx.lineTo(0, 560); wCtx.closePath(); wCtx.fill();
+      }
+
+      if (m.key === "radar") {
+        wCtx.fillStyle = "#122638"; wCtx.fillRect(235, 250, 300, 118);
+        wCtx.fillStyle = "#cbd5e1"; wCtx.beginPath(); wCtx.arc(385, 250, 96, Math.PI, 0); wCtx.fill();
+        const beam = wCtx.createLinearGradient(385, 190, 620, 135);
+        beam.addColorStop(0, "rgba(56,189,248,0.34)"); beam.addColorStop(1, "rgba(56,189,248,0)");
+        wCtx.fillStyle = beam; wCtx.beginPath(); wCtx.moveTo(385, 190); wCtx.lineTo(660, 110); wCtx.lineTo(640, 215); wCtx.closePath(); wCtx.fill();
+        const rot = t * 0.03;
+        wCtx.strokeStyle = "#94a3b8"; wCtx.lineWidth = 5; wCtx.beginPath(); wCtx.moveTo(760, 350); wCtx.lineTo(760, 165); wCtx.stroke();
+        wCtx.save(); wCtx.translate(760, 165); wCtx.rotate(rot);
+        wCtx.strokeStyle = "#e2e8f0"; wCtx.lineWidth = 3;
+        for (let i = 0; i < 3; i++) { wCtx.rotate(Math.PI * 2 / 3); wCtx.beginPath(); wCtx.moveTo(0, 0); wCtx.lineTo(0, -64); wCtx.stroke(); }
+        wCtx.restore();
+        wCtx.fillStyle = "#1c2d3d"; wCtx.fillRect(0, 350, w, 210);
+        wCtx.fillStyle = "#2b3b4b"; wCtx.fillRect(0, 372, w, 125);
+        wCtx.strokeStyle = "#fbbf24"; wCtx.setLineDash([22, 18]); wCtx.lineWidth = 3;
+        wCtx.beginPath(); wCtx.moveTo(0, 435); wCtx.lineTo(w, 435); wCtx.stroke(); wCtx.setLineDash([]);
+      } else if (m.key === "bridge") {
+        const sea = wCtx.createLinearGradient(0, 310, 0, h);
+        sea.addColorStop(0, "#0b3b57"); sea.addColorStop(1, "#031320");
+        wCtx.fillStyle = sea; wCtx.fillRect(0, 310, w, h - 310);
+        [270, 660].forEach(tx => {
+          wCtx.fillStyle = "#64748b"; wCtx.fillRect(tx - 10, 120, 20, 295);
+          wCtx.strokeStyle = "rgba(226,232,240,0.42)"; wCtx.lineWidth = 2;
+          for (let i = -4; i <= 4; i++) { wCtx.beginPath(); wCtx.moveTo(tx, 148); wCtx.lineTo(tx + i * 48, 378); wCtx.stroke(); }
+          wCtx.fillStyle = Math.sin(t * 0.12) > 0 ? "#f43f5e" : "#fbbf24";
+          wCtx.beginPath(); wCtx.arc(tx, 118, 5, 0, Math.PI * 2); wCtx.fill();
+        });
+        wCtx.fillStyle = "#263342"; wCtx.fillRect(0, 372, w, 92);
+        wCtx.fillStyle = f.bridge_blocked ? "#f43f5e" : "#22c55e";
+        wCtx.fillRect(0, 368, w, 9);
+      } else if (m.key === "harbor") {
+        const sea = wCtx.createLinearGradient(0, 275, 0, h);
+        sea.addColorStop(0, "#0d6982"); sea.addColorStop(1, "#041a28");
+        wCtx.fillStyle = sea; wCtx.fillRect(0, 275, w, h - 275);
+        [170, 760].forEach(bx => {
+          wCtx.fillStyle = "#1e293b";
+          wCtx.beginPath(); wCtx.moveTo(bx - 66, 304); wCtx.lineTo(bx + 66, 304); wCtx.lineTo(bx + 44, 344); wCtx.lineTo(bx - 44, 344); wCtx.closePath(); wCtx.fill();
+          wCtx.fillStyle = "#e2e8f0"; wCtx.fillRect(bx - 16, 282, 32, 22);
+          wCtx.fillStyle = "#fbbf24"; wCtx.beginPath(); wCtx.arc(bx, 275, 4, 0, Math.PI * 2); wCtx.fill();
+        });
+        const deck = wCtx.createLinearGradient(0, 352, 0, h);
+        deck.addColorStop(0, "#6b472e"); deck.addColorStop(1, "#3b2517");
+        wCtx.fillStyle = deck; wCtx.fillRect(0, 352, w, h - 352);
+      } else {
+        wCtx.fillStyle = "#0b1220"; wCtx.fillRect(0, 0, w, h);
+        wCtx.fillStyle = "#162235"; wCtx.fillRect(110, 82, 740, 232);
+        wCtx.strokeStyle = "#38bdf8"; wCtx.lineWidth = 3; wCtx.strokeRect(110, 82, 740, 232);
+        wCtx.fillStyle = "#071626"; wCtx.fillRect(130, 102, 430, 192);
+        wCtx.strokeStyle = "#38bdf8"; wCtx.lineWidth = 2.5; wCtx.beginPath();
+        for (let i = 0; i <= 10; i++) {
+          const px = 145 + i * 39;
+          const py = 240 - Math.pow(i / 10, 1.4) * 105 + Math.sin(t * 0.05 + i) * 4;
+          if (i === 0) wCtx.moveTo(px, py); else wCtx.lineTo(px, py);
+        }
+        wCtx.stroke();
+        wCtx.fillStyle = "#111a2b"; wCtx.fillRect(0, 355, w, h - 355);
+      }
+
+      wCtx.strokeStyle = "rgba(226,242,255,0.28)"; wCtx.lineWidth = 1.3;
+      for (const p of state.particles) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y > h) { p.y = -20; p.x = Math.random() * w; }
+        if (p.x < 0) p.x += w;
+        wCtx.beginPath(); wCtx.moveTo(p.x, p.y); wCtx.lineTo(p.x + p.vx * 2.2, p.y + p.len); wCtx.stroke();
+      }
+    }
+
+    function drawCharacterModel(ctx, x, y, opts) {
+      const { name, coat, hair, model, isPlayer, isNear, walk = 0, facing = 1 } = opts;
+      const bob = Math.sin(walk) * 2.5;
+      ctx.save();
+      ctx.translate(x, y);
+
+      ctx.beginPath(); ctx.ellipse(0, 27, 25, 8.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = isNear ? "rgba(253,224,71,0.34)" : "rgba(0,0,0,0.45)";
+      ctx.fill();
+      if (isNear) { ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2; ctx.stroke(); }
+
+      const legSwing = Math.sin(walk) * 5;
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 6; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-7, 11); ctx.lineTo(-7 - legSwing, 26); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(7, 11); ctx.lineTo(7 + legSwing, 26); ctx.stroke();
+
+      ctx.fillStyle = coat;
+      ctx.beginPath(); ctx.roundRect(-15, -12 + bob, 30, 25, 8); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.2; ctx.stroke();
+
+      ctx.fillStyle = isPlayer ? "#fde047" : "rgba(255,255,255,0.58)";
+      ctx.fillRect(-13, 3 + bob, 26, 3);
+
+      const hy = -26 + bob;
+      ctx.beginPath(); ctx.arc(0, hy, 12, 0, Math.PI * 2); ctx.fillStyle = "#fde68a"; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, hy - 3, 12.5, Math.PI, 0); ctx.fillStyle = hair; ctx.fill();
+
+      if (isPlayer) {
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(-13, hy - 14, 26, 6);
+        ctx.fillRect(facing > 0 ? 4 : -16, hy - 10, 12, 3);
+      } else if (model === "coastguard") {
+        ctx.fillStyle = "#f8fafc"; ctx.fillRect(-12, hy - 13, 24, 5);
+      } else if (model === "traffic") {
+        ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(0, hy - 8, 12, Math.PI, 0); ctx.fill();
+      } else if (model === "meteorologist") {
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+        ctx.strokeRect(-8, hy - 3, 6, 5); ctx.strokeRect(2, hy - 3, 6, 5);
+      }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.arc(-4 + facing * 2, hy, 1.8, 0, Math.PI * 2); ctx.arc(4 + facing * 2, hy, 1.8, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = "rgba(7,13,22,0.84)";
+      ctx.beginPath(); ctx.roundRect(-38, 33, 76, 20, 6); ctx.fill();
+      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(name, 0, 47);
+      ctx.restore();
+    }
+
+    const NPC_LINES = {
+      guide: ["點我就能練習喔！", "不知道怎麼算？問我！", "星星可以拿去商店買建材～"],
+      lin: ["雷達誤差 120km…", "低壓正在逼近望海鎮", "先算期望損失再決定！"],
+      wei: ["外海長浪變大了！", "海巡隨時準備戒備", "港灣潮位要注意喔"],
+      zhang: ["側風快破 8 級了！", "貨櫃車正在排隊", "抓緊 18 小時撤離窗"],
+      chen: ["阿公阿嬤在問狀況…", "大家怕又假警報", "要說明清楚才會配合"],
+      hong: ["高地收容所已開放", "可以容納 420 人", "長輩需要優先分流"],
+      su: ["媒體正在等簡報", "誠實說出未知最穩", "把數據講成白話吧"]
+    };
+
+    function updateNpcRoaming() {
+      const m = curMap();
+      const t = state.tick;
+      for (let i = 0; i < m.npcs.length; i++) {
+        const n = m.npcs[i];
+        if (n.homeX === undefined) {
+          n.homeX = n.x; n.homeY = n.y;
+          n.vx = (i % 2 === 0 ? 0.55 : -0.55);
+          n.facing = n.vx >= 0 ? 1 : -1;
+          n.walk = 0; n.pause = 0;
+        }
+        if (Math.hypot(n.x - state.player.x, n.y - state.player.y) < 120) {
+          n.facing = state.player.x >= n.x ? 1 : -1;
+          n.walk = 0;
+          continue;
+        }
+        if (n.pause > 0) {
+          n.pause -= 1;
+          n.walk = 0;
+          continue;
+        }
+        n.x += n.vx;
+        n.walk += 0.14;
+        if (Math.abs(n.x - n.homeX) > 48 || n.x < 95 || n.x > 840) {
+          n.vx *= -1;
+          n.facing = n.vx >= 0 ? 1 : -1;
+          n.pause = 70 + (i * 25);
+        } else if ((t + i * 97) % 240 === 0) {
+          n.pause = 60;
+        }
+      }
+    }
+
+    function drawSpeechBubble(ctx, x, y, text, alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = "bold 11px 'Noto Sans TC', sans-serif";
+      const padX = 9, bw = Math.max(88, ctx.measureText(text).width + padX * 2), bh = 22;
+      const bx = x - bw / 2, by = y - bh;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 5, by + bh); ctx.lineTo(x + 5, by + bh); ctx.lineTo(x, by + bh + 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#0f172a"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text, x, by + bh / 2 + 0.5);
+      ctx.restore();
+    }
+
+    function drawWorld() {
+      const w = WORLD_W, h = WORLD_H, m = curMap(), f = state.flags;
+      drawScenery(w, h, m, f);
+
+      if (m.portal) {
+        const ready = isMapCleared(m.id);
+        wCtx.beginPath(); wCtx.arc(m.portal.x, m.portal.y, 34, 0, Math.PI * 2);
+        wCtx.fillStyle = ready ? "rgba(34,197,94,0.28)" : "rgba(100,116,139,0.25)"; wCtx.fill();
+        wCtx.lineWidth = 3; wCtx.strokeStyle = ready ? "#22c55e" : "#64748b"; wCtx.stroke();
+        wCtx.fillStyle = ready ? "#bbf7d0" : "#cbd5e1"; wCtx.font = "bold 12px sans-serif"; wCtx.textAlign = "center";
+        wCtx.fillText(ready ? m.portal.label : "未解鎖", m.portal.x, m.portal.y + 54);
+      }
+
+      const { npc: near, dist } = nearestNpc();
+      const entities = [
+        ...m.npcs.map(n => ({ ...n, isPlayer: false, isNear: n.id === near.id && dist <= 108, walk: n.walk || 0, facing: n.facing || -1 })),
+        { id: "player", name: "指揮官（你）", coat: "#0ea5e9", hair: "#0f172a", x: state.player.x, y: state.player.y, isPlayer: true, isNear: false, walk: state.player.walk, facing: state.player.facing }
+      ].sort((a, b) => a.y - b.y);
+
+      for (const e of entities) {
+        drawCharacterModel(wCtx, e.x, e.y, e);
+        if (!e.isPlayer && e.isNear) {
+          const pulseY = Math.sin(state.tick * 0.12) * 3;
+          wCtx.save();
+          wCtx.fillStyle = "rgba(15,23,42,0.92)";
+          wCtx.strokeStyle = "#fde047";
+          wCtx.lineWidth = 1.6;
+          wCtx.beginPath(); wCtx.roundRect(e.x - 42, e.y - 76 + pulseY, 84, 24, 8); wCtx.fill(); wCtx.stroke();
+          wCtx.fillStyle = "#fef08a"; wCtx.font = "bold 11px sans-serif"; wCtx.textAlign = "center";
+          wCtx.fillText("[E] 對話決策", e.x, e.y - 60 + pulseY);
+          wCtx.restore();
+        } else if (!e.isPlayer) {
+          const lines = NPC_LINES[e.id] || [];
+          if (lines.length) {
+            const phase = Math.floor((state.tick + (e.homeX || 0)) / 180) % lines.length;
+            const localT = (state.tick + (e.homeX || 0)) % 180;
+            if (localT < 130) {
+              const fade = localT < 15 ? localT / 15 : (localT > 115 ? (130 - localT) / 15 : 1);
+              drawSpeechBubble(wCtx, e.x, e.y - 52 + Math.sin(state.tick * 0.08) * 1.5, lines[phase], fade);
+            }
+          }
+        }
+      }
+      $("posBadge").textContent = `${m.name} (${Math.round(state.player.x)}, ${Math.round(state.player.y)})｜靠近 ${near.name} 按 E 或點角色`;
+    }
+
+    function drawRadar() {
+      const w = rCanvas.width, h = rCanvas.height, m = curMap(), f = state.flags;
+      rCtx.clearRect(0, 0, w, h);
+      const cx = 140, cy = 122;
+      rCtx.strokeStyle = "rgba(56,189,248,0.22)"; rCtx.lineWidth = 1;
+      [35, 68, 100].forEach(rad => { rCtx.beginPath(); rCtx.arc(cx, cy, rad, 0, Math.PI * 2); rCtx.stroke(); });
+
+      state.pulse += 0.035;
+      rCtx.strokeStyle = "rgba(56,189,248,0.65)";
+      rCtx.beginPath(); rCtx.moveTo(cx, cy); rCtx.lineTo(cx + Math.cos(state.pulse) * 100, cy + Math.sin(state.pulse) * 100); rCtx.stroke();
+
+      const spread = (m.coneDeg * Math.PI) / 180;
+      const baseAngle = -0.35 + (m.trackShift * 0.008);
+      rCtx.fillStyle = f.bridge_blocked ? "rgba(244,63,94,0.28)" : "rgba(56,189,248,0.22)";
+      rCtx.beginPath(); rCtx.moveTo(cx, cy);
+      rCtx.arc(cx, cy, 180, baseAngle - spread / 2, baseAngle + spread / 2); rCtx.closePath(); rCtx.fill();
+
+      const tx = 285, ty = 86 + m.trackShift * 0.8;
+      rCtx.strokeStyle = "#f8fafc"; rCtx.setLineDash([5, 4]); rCtx.lineWidth = 2;
+      rCtx.beginPath(); rCtx.moveTo(cx, cy); rCtx.lineTo(tx, ty); rCtx.stroke(); rCtx.setLineDash([]);
+      rCtx.beginPath(); rCtx.arc(tx, ty, 12, 0, Math.PI * 2); rCtx.fillStyle = f.verified_rumor ? "#22c55e" : "#f43f5e"; rCtx.fill();
+
+      rCtx.fillStyle = "#e2e8f0"; rCtx.font = "12px sans-serif"; rCtx.textAlign = "left";
+      rCtx.fillText(`階段：${m.timeLabel}`, 245, 145);
+      rCtx.fillText(`機率：${m.prob}%  誤差：${m.err}km`, 245, 166);
+      rCtx.fillText(`信任：${state.trust}  預算：${state.budget}`, 245, 187);
+      rCtx.fillStyle = f.bridge_blocked ? "#fda4af" : "#86efac";
+      rCtx.fillText(f.bridge_blocked ? "狀態：台 17 線封橋" : "狀態：動線可調度", 245, 208);
+
+      $("mFlood").textContent = (m.id >= 3 && !f.prep_stock) ? "高（倒灌）" : (f.prep_stock ? "受控" : "中");
+      $("mBridge").textContent = f.bridge_blocked ? "封閉" : "暢通";
+      $("mMedia").textContent = f.verified_rumor ? "已核實" : (f.over_panic ? "反彈" : "觀察中");
+      $("radarTag").textContent = f.verified_rumor ? "缺口已標記" : "動態同步中";
+    }
+
+    function stepMove(dx, dy) {
+      if (dx !== 0) state.player.facing = dx > 0 ? 1 : -1;
+      state.player.walk += 0.35;
+      state.player.x = Math.max(60, Math.min(900, state.player.x + dx));
+      state.player.y = Math.max(365, Math.min(508, state.player.y + dy));
+      const m = curMap();
+      if (m.portal && isMapCleared(m.id) && Math.hypot(state.player.x - m.portal.x, state.player.y - m.portal.y) < 48) goNextMap();
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") return closeModal();
+      const k = e.key.toLowerCase();
+      if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)) { e.preventDefault(); state.keys.add(k); }
+      else if (k === "e" && !state.modalMode) openQuestModal();
+    });
+    window.addEventListener("keyup", (e) => state.keys.delete(e.key.toLowerCase()));
+
+    wCanvas.addEventListener("click", (e) => {
+      const rect = wCanvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * WORLD_W;
+      const y = ((e.clientY - rect.top) / rect.height) * WORLD_H;
+      state.player.facing = x >= state.player.x ? 1 : -1;
+      state.player.walk += 0.4;
+      state.player.x = Math.max(60, Math.min(900, x));
+      state.player.y = Math.max(365, Math.min(508, y));
+      const m = curMap();
+      if (m.npcs.some(n => Math.hypot(n.x - x, n.y - y) <= 52)) openQuestModal();
+      if (m.portal && isMapCleared(m.id) && Math.hypot(x - m.portal.x, y - m.portal.y) <= 50) goNextMap();
+    });
+
+    document.querySelectorAll(".dpad [data-dir]").forEach(btn => btn.addEventListener("click", () => {
+      const d = btn.dataset.dir, sp = 34;
+      if (d === "up") stepMove(0, -sp); if (d === "down") stepMove(0, sp);
+      if (d === "left") stepMove(-sp, 0); if (d === "right") stepMove(sp, 0);
+    }));
+    $("btnInteract").addEventListener("click", openQuestModal);
+    $("btnOpenTutorial").addEventListener("click", openTutorialModal);
+    $("btnOpenQuest").addEventListener("click", openQuestModal);
+    $("btnNextMap").addEventListener("click", goNextMap);
+    $("btnAskClue").addEventListener("click", () => {
+      const { npc } = nearestNpc();
+      state.clueChecks += 1;
+      if (!state.clues.has(npc.clue)) {
+        state.clues.add(npc.clue);
+        playTone(740, 0.11, "sine", 0.05);
+        showDemoBanner(`取得線索 ${npc.clue}`, npc.clueText, false);
+        addLog("clue", `<strong>線索 ${npc.clue}（${npc.name}）</strong>｜${npc.clueText}`);
+        renderTabsAndHud();
+      }
+    });
+    $("btnExportJson").addEventListener("click", exportLogsJson);
+    $("btnExportCsv").addEventListener("click", exportLogsCsv);
+    $("btnDataDict").addEventListener("click", openDataDictModal);
+    $("studyPhaseSelect").addEventListener("change", (e) => {
+      state.studyPhase = e.target.value;
+      showDemoBanner("研究期程鷹架已切換", `目前模式：${STUDY_PHASE_CONFIG[state.studyPhase].label}`, false);
+    });
+    $("btnEnding").addEventListener("click", openEndingModal);
+    $("btnClose").addEventListener("click", closeModal);
+    $("backdrop").addEventListener("click", (e) => { if (e.target.id === "backdrop") closeModal(); });
+    $("btnReset").addEventListener("click", () => resetGame(false));
+    $("btnSound").addEventListener("click", () => {
+      demoFx.soundOn = !demoFx.soundOn;
+      $("btnSound").textContent = demoFx.soundOn ? "音效：開" : "音效：靜音";
+      setAmbientMute(!demoFx.soundOn);
+      if (demoFx.soundOn) playTone(660, 0.1, "triangle", 0.05);
+    });
+    $("btnDemoTour").addEventListener("click", () => {
+      showDemoBanner("Demo 展示導覽", "1. 走近 NPC 按 [E] 試算與辯護  2. 點右上金黃色「⭐ 商店」兌換建材", false);
+      openQuestModal();
+    });
+    $("btnShelterModal").addEventListener("click", openShelterModal);
+    $("btnStarShopHeader").addEventListener("click", openShelterModal);
+    $("btnReplayNarration").addEventListener("click", () => sayNarration(lastNarration, "重播旁白"));
+
+    const FIXED_DT = 1 / 60;
+    let lastFrameMs = performance.now(), accSec = 0;
+    function loop(nowMs = performance.now()) {
+      accSec += Math.min(0.05, Math.max(0, (nowMs - lastFrameMs) / 1000));
+      lastFrameMs = nowMs;
+      while (accSec >= FIXED_DT) {
+        state.tick += 1;
+        const sp = state.player.speed;
+        let dx = 0, dy = 0;
+        if (state.keys.has("w") || state.keys.has("arrowup")) dy -= sp;
+        if (state.keys.has("s") || state.keys.has("arrowdown")) dy += sp;
+        if (state.keys.has("a") || state.keys.has("arrowleft")) dx -= sp;
+        if (state.keys.has("d") || state.keys.has("arrowright")) dx += sp;
+        if (dx || dy) stepMove(dx, dy);
+        updateNpcRoaming();
+        accSec -= FIXED_DT;
+      }
+      drawWorld(); drawRadar();
+      requestAnimationFrame(loop);
+    }
+
+    // 確保公式小冊相關元素在 DOM 載入完成後才綁定事件（避免 script 執行時回傳 null）
+    function bindHandbookEvents() {
+      $("btnToggleHandbook")?.addEventListener("click", () => {
+        const drawer = $("handbookDrawer");
+        if (!drawer) return;
+        const open = drawer.classList.toggle("open");
+        $("btnToggleHandbook")?.setAttribute("aria-expanded", String(open));
+      });
+      $("btnCloseHandbook")?.addEventListener("click", () => {
+        $("handbookDrawer")?.classList.remove("open");
+        $("btnToggleHandbook")?.setAttribute("aria-expanded", "false");
+      });
+      $("btnFillBestHint")?.addEventListener("click", () => {
+        const m = curMap();
+        const post = ProbabilityEngine.posterior(m.prob, 85, 25);
+        const best = ProbabilityEngine.buildMatrix(m, post).find(r => r.isOptimal);
+        if ($("mathDetailsBox")) $("mathDetailsBox").open = true;
+        if ($("studentPostInput")) $("studentPostInput").value = String(post);
+        if ($("studentExpInput") && best) $("studentExpInput").value = String(best.expLoss);
+        showDemoBanner("已帶入小冊提示", `後驗約 ${post}%、最佳期望損失 ${best?.expLoss ?? "-"}，可按「驗算」確認。`, false);
+      });
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bindHandbookEvents, { once: true });
+    } else {
+      bindHandbookEvents();
+    }
+
+    applyCanvasDpr();
+    renderTabsAndHud();
+    loop();
+  </script>
+
+  <div class="intro-gate" id="introGate" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="intro-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div>
+          <span class="pill">開局必讀・遊戲介紹</span>
+          <h2 id="introTitle" style="margin:8px 0 4px; color:#e0f2fe;">望海鎮・防災風險素養 RPG</h2>
+          <div style="font-size:0.84rem; color:var(--muted);">即使數學不好也能玩！先看懂規則與代價，需要算數時隨時點開右側「公式小冊」。</div>
+        </div>
+        <span class="pill ok">v21 生動互動版</span>
+      </div>
+      <div class="intro-steps">
+        <div class="intro-step">
+          <strong>1. 走近角色做決策</strong>
+          進地圖後可先找粉紅外套的<strong>「小夏（領航學姊）」</strong>做示範問答（首次完成 +1★），角色們會自己走動並冒泡說話！
+        </div>
+        <div class="intro-step">
+          <strong>2. 防重複刷星與商店</strong>
+          重複練習不會一直加星；正式關卡僅補發高於歷史最佳星數的差額。點擊右上金黃色<strong>「⭐ 商店」</strong>兌換建材。
+        </div>
+        <div class="intro-step">
+          <strong>3. 隨時翻公式小冊</strong>
+          答題時右上角有<strong>「公式小冊」</strong>按鈕，點開就能看白話翻譯、計算範例與一鍵帶入提示。
+        </div>
+      </div>
+      <div class="intro-confirm">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" id="chkReadIntro" onchange="document.getElementById('btnEnterGame').disabled = !this.checked;" />
+          <span>我已閱讀並了解遊戲玩法、星星商店與公式小冊位置</span>
+        </label>
+        <button class="btn btn-ok" id="btnEnterGame" type="button" disabled onclick="if(!this.disabled){document.getElementById('introGate').classList.add('hidden'); startAmbientAudio();}">進入遊戲頁面 →</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="handbook-fab" id="btnToggleHandbook" type="button" aria-expanded="false">📘 公式小冊</button>
+  <aside class="handbook-drawer" id="handbookDrawer" aria-label="計算公式小冊">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:8px;">
+      <strong style="color:#e0f2fe; font-size:0.95rem;">📘 風險計算公式小冊（白話版）</strong>
+      <button class="btn" id="btnCloseHandbook" type="button">收合</button>
+    </div>
+    <div class="hb-card">
+      <strong>1. 什麼是「後驗機率 P(H|E)」？</strong>
+      原本的預報再加上新證據後，更新出來的「實際危險程度」。
+      <div class="hb-formula">白話：新證據越準、誤報越少，數字會往上跳。</div>
+    </div>
+    <div class="hb-card">
+      <strong>2. 什麼是「期望損失 E[L]」？</strong>
+      把「真的發生災難的代價」和「沒發生的白費成本」加權平均。
+      <div class="hb-formula">E[L] = p × 災發損失 + (1 - p) × 未發損失</div>
+      <div style="color:var(--muted);">數字<strong>越低越好</strong>（代表長期下來最不容易大翻車）。</div>
+    </div>
+    <div class="hb-card">
+      <strong>3. 什麼是「差距（Gap）」？</strong>
+      你選的方案跟「最省代價方案」差多少。<code>+0</code> 代表最優；差太多代表代價偏高。
+    </div>
+    <button class="btn btn-gold" id="btnFillBestHint" type="button">把目前關卡「最佳 E[L]」填入驗算框</button>
+  </aside>
+
+  <div class="demo-banner" id="demoBanner"><strong id="demoBannerTitle"></strong><span id="demoBannerBody"></span></div>
+</body>
+</html>
